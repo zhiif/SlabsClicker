@@ -8,6 +8,8 @@ use clicker::{get_cursor_pos, ClickerEngine};
 use config::{load_config, save_config, AppConfig, ClickPoint};
 use overlay::OverlayManager;
 use serde::{Deserialize, Serialize};
+use std::os::windows::process::CommandExt;
+use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -37,6 +39,8 @@ enum UserEvent {
     MarkerMoved(u32, i32, i32),
     PickedPosition(String, i32, i32),
     CapturedHotkey(u32, String),
+    UpdateResult(String),
+    UpdateFailed(String),
     TickStats,
     TrayMenu(String),
 }
@@ -66,8 +70,40 @@ enum IpcMsg {
     RestartAsAdmin,
     #[serde(rename = "open_url")]
     OpenUrl { url: String },
+    #[serde(rename = "check_update")]
+    CheckUpdate,
+    #[serde(rename = "download_update")]
+    DownloadUpdate { url: String },
     #[serde(rename = "quit")]
     Quit,
+}
+
+const APP_VERSION: &str = "1.0.0";
+const CREATE_NO_WINDOW: u32 = 0x08000000;
+
+fn parse_ver_tuple(v: &str) -> Vec<u32> {
+    v.trim()
+        .trim_start_matches(['v', 'V'])
+        .split('.')
+        .map(|s| s.parse::<u32>().unwrap_or(0))
+        .collect()
+}
+
+fn is_newer_version(remote: &str, local: &str) -> bool {
+    let r = parse_ver_tuple(remote);
+    let l = parse_ver_tuple(local);
+    let len = r.len().max(l.len());
+    for i in 0..len {
+        let rv = *r.get(i).unwrap_or(&0);
+        let lv = *l.get(i).unwrap_or(&0);
+        if rv > lv {
+            return true;
+        }
+        if rv < lv {
+            return false;
+        }
+    }
+    false
 }
 
 #[derive(Serialize)]
@@ -457,6 +493,85 @@ fn main() {
                                     }
                                 });
                             }
+                            IpcMsg::CheckUpdate => {
+                                let p = proxy.clone();
+                                thread::spawn(move || {
+                                    let out = Command::new("curl.exe")
+                                        .args([
+                                            "-fsSL",
+                                            "--max-time",
+                                            "8",
+                                            "https://silentialabs.my.id/software/MultiClicker/version.json",
+                                        ])
+                                        .creation_flags(CREATE_NO_WINDOW)
+                                        .output();
+                                    match out {
+                                        Ok(res) if res.status.success() => {
+                                            let body = String::from_utf8_lossy(&res.stdout);
+                                            if let Ok(val) = serde_json::from_str::<serde_json::Value>(&body) {
+                                                let remote_ver = val.get("version").and_then(|v| v.as_str()).unwrap_or(APP_VERSION);
+                                                let newer = is_newer_version(remote_ver, APP_VERSION);
+                                                let payload = serde_json::json!({
+                                                    "ok": true,
+                                                    "hasUpdate": newer,
+                                                    "version": remote_ver,
+                                                    "current": APP_VERSION,
+                                                    "url": val.get("url").and_then(|v| v.as_str()).unwrap_or("https://silentialabs.my.id/software/MultiClicker/"),
+                                                    "downloadUrl": val.get("downloadUrl").and_then(|v| v.as_str()).unwrap_or(""),
+                                                    "notes": val.get("notes").and_then(|v| v.as_str()).unwrap_or("")
+                                                });
+                                                let _ = p.send_event(UserEvent::UpdateResult(payload.to_string()));
+                                            } else {
+                                                let _ = p.send_event(UserEvent::UpdateResult(
+                                                    serde_json::json!({"ok": false}).to_string(),
+                                                ));
+                                            }
+                                        }
+                                        _ => {
+                                            let _ = p.send_event(UserEvent::UpdateResult(
+                                                serde_json::json!({"ok": false}).to_string(),
+                                            ));
+                                        }
+                                    }
+                                });
+                            }
+                            IpcMsg::DownloadUpdate { url } => {
+                                if !url.starts_with("https://") {
+                                    return;
+                                }
+                                let p = proxy.clone();
+                                thread::spawn(move || {
+                                    let tmp = std::env::temp_dir().join("MultiClicker-Setup-Update.exe");
+                                    let out = Command::new("curl.exe")
+                                        .args(["-fsSL", "--max-time", "45", "-o"])
+                                        .arg(&tmp)
+                                        .arg(&url)
+                                        .creation_flags(CREATE_NO_WINDOW)
+                                        .output();
+                                    match out {
+                                        Ok(res) if res.status.success() && tmp.exists() => {
+                                            let exe_w = to_wide_null(&tmp.to_string_lossy());
+                                            let args_w = to_wide_null("/autoupdate");
+                                            unsafe {
+                                                let _ = ShellExecuteW(
+                                                    None,
+                                                    w!("open"),
+                                                    PCWSTR(exe_w.as_ptr()),
+                                                    PCWSTR(args_w.as_ptr()),
+                                                    None,
+                                                    SW_SHOWNORMAL,
+                                                );
+                                            }
+                                            let _ = p.send_event(UserEvent::TrayMenu("quit".to_string()));
+                                        }
+                                        _ => {
+                                            let _ = p.send_event(UserEvent::UpdateFailed(
+                                                "Gagal mengunduh file installer update.".to_string(),
+                                            ));
+                                        }
+                                    }
+                                });
+                            }
                             IpcMsg::Quit => {
                                 overlay.clear();
                                 *control_flow = ControlFlow::Exit;
@@ -532,6 +647,18 @@ fn main() {
                         save_config(&guard);
                     }
                     push_state(&webview, &config, &engine);
+                }
+                UserEvent::UpdateResult(json) => {
+                    let _ = webview.evaluate_script(&format!(
+                        "window.__onRustUpdateResult && window.__onRustUpdateResult({});",
+                        json
+                    ));
+                }
+                UserEvent::UpdateFailed(msg) => {
+                    let _ = webview.evaluate_script(&format!(
+                        "window.__onRustUpdateFailed && window.__onRustUpdateFailed({});",
+                        serde_json::to_string(&msg).unwrap_or_else(|_| "\"Error\"".into())
+                    ));
                 }
                 UserEvent::TickStats => {
                     let (cx, cy) = get_cursor_pos();

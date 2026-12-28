@@ -808,7 +808,9 @@
     <div class="banner-card">
       <h3 id="bannerTitle">Pilih Posisi di Layar</h3>
       <p id="bannerDesc">Klik kiri di mana saja pada layar untuk menangkap koordinat.</p>
-      <div id="bannerActions" style="display:none; justify-content:center; margin-top:4px;">
+      <div id="bannerActions" style="display:none; justify-content:center; gap:8px; flex-wrap:wrap; margin-top:4px;">
+        <button id="bannerActionBtn" class="btn btn-sm btn-primary" type="button" style="display:none;">Update &amp; Restart</button>
+        <button id="bannerWebBtn" class="btn btn-sm" type="button" style="display:none;">Buka Web ↗</button>
         <button id="bannerCloseBtn" class="btn btn-sm btn-primary" type="button">OK</button>
       </div>
     </div>
@@ -892,11 +894,13 @@
           af1T: "Native Rust Engine", af1D: "Kompilasi native x64 tanpa interpreter agar loop klik presisi dan ringan.",
           af2T: "Single & Multi-Point", af2D: "Dukung klik cepat di kursor, titik tetap, atau urutan banyak titik overlay.",
           af3T: "Aman & Praktis", af3D: "Random jitter, stop cepat lewat F6, mode System Tray, & opsi Admin.",
-          aboutOrgLabel: "OLEH (BY)", donateBtn: "♥ Dukung", checkUpdateBtn: "Cek Update",
+          aboutOrgLabel: "OLEH (BY)", donateBtn: "♥ Dukung", checkUpdateBtn: "Cek Update", checkingBtn: "Mengecek...",
           donateModalTitle: "Traktir Americano ☕",
           donateModalBody: "Multi Clicker dibuat gratis dan tanpa iklan agar kebutuhan klik otomatis Anda berjalan rapi. Jika aplikasi ini membantu pekerjaan atau gaming Anda, dukung pengembangan lewat segelas Americano agar saya makin semangat merilis update dan proyek bermanfaat lainnya!",
           donateClose: "Tutup",
-          updateSoonT: "Cek Update", updateSoonD: "Fitur pengecekan update otomatis sedang disiapkan (Coming Soon).",
+          updateLatestT: "Sudah Versi Terbaru", updateLatestD: "Kamu sudah menggunakan Multi Clicker versi terbaru (v1.0.0).",
+          updateAvailT: "Update Tersedia", updateErrT: "Gagal Cek Update", updateErrD: "Tidak dapat terhubung ke server update. Periksa koneksi internet kamu.",
+          updateNowBtn: "Update & Restart", openWebBtn: "Buka Web ↗", downloadingUpd: "Mengunduh update...",
           hkBannerT: "Tekan Tombol Hotkey Baru", hkBannerD: "Tekan sembarang tombol keyboard (mis. F6, F7, F8, Insert, dll) untuk dijadikan hotkey."
         },
         en: {
@@ -940,11 +944,13 @@
           af1T: "Native Rust Engine", af1D: "Compiled native x64 without an interpreter for fast, accurate click loops.",
           af2T: "Single & Multi-Point", af2D: "Supports clicking at cursor, fixed position, or multi-point overlay sequences.",
           af3T: "Safe & Practical", af3D: "Random jitter, instant F6 stop, System Tray mode, & Admin elevation.",
-          aboutOrgLabel: "BY", donateBtn: "♥ Support", checkUpdateBtn: "Check Update",
+          aboutOrgLabel: "BY", donateBtn: "♥ Support", checkUpdateBtn: "Check Update", checkingBtn: "Checking...",
           donateModalTitle: "Buy Me an Americano ☕",
           donateModalBody: "Multi Clicker is free and ad-free so your auto-clicking workflow just works. If this utility helps your work or gaming, consider supporting development with an Americano to keep future updates and new projects flowing!",
           donateClose: "Close",
-          updateSoonT: "Check Update", updateSoonD: "Automatic update checker is coming soon.",
+          updateLatestT: "Up to Date", updateLatestD: "You are already running the latest Multi Clicker (v1.0.0).",
+          updateAvailT: "Update Available", updateErrT: "Update Check Failed", updateErrD: "Could not reach the update server. Check your internet connection.",
+          updateNowBtn: "Update & Restart", openWebBtn: "Open Web ↗", downloadingUpd: "Downloading update...",
           hkBannerT: "Press New Hotkey", hkBannerD: "Press any keyboard key (e.g. F6, F7, F8, Insert, etc.) to set as hotkey."
         }
       };
@@ -1252,13 +1258,40 @@
       document.getElementById("donateCloseBtn").onclick = () => document.getElementById("donateBanner").classList.remove("show");
       document.getElementById("btnCheckUpdate").onclick = () => {
         const t = getT();
-        showBanner(t.updateSoonT, t.updateSoonD, true);
+        const btn = document.getElementById("btnCheckUpdate");
+        btn.disabled = true;
+        btn.textContent = t.checkingBtn;
+        ipc({ cmd: "check_update" });
       };
       document.getElementById("bannerCloseBtn").onclick = () => hideBanner();
 
-      function showBanner(title, desc, closable = false) {
+      function showBanner(title, desc, closable = false, opts = {}) {
         document.getElementById("bannerTitle").textContent = title;
         document.getElementById("bannerDesc").textContent = desc;
+        const actBtn = document.getElementById("bannerActionBtn");
+        const webBtn = document.getElementById("bannerWebBtn");
+        const closeBtn = document.getElementById("bannerCloseBtn");
+        if (opts.downloadUrl) {
+          actBtn.style.display = "inline-flex";
+          actBtn.disabled = false;
+          actBtn.textContent = opts.actionLabel || "Update & Restart";
+          actBtn.onclick = () => {
+            actBtn.disabled = true;
+            actBtn.textContent = getT().downloadingUpd;
+            ipc({ cmd: "download_update", url: opts.downloadUrl });
+          };
+          closeBtn.className = "btn btn-sm";
+        } else {
+          actBtn.style.display = "none";
+          closeBtn.className = "btn btn-sm btn-primary";
+        }
+        if (opts.webUrl) {
+          webBtn.style.display = "inline-flex";
+          webBtn.textContent = opts.webLabel || "Buka Web ↗";
+          webBtn.onclick = () => ipc({ cmd: "open_url", url: opts.webUrl });
+        } else {
+          webBtn.style.display = "none";
+        }
         document.getElementById("bannerActions").style.display = closable ? "flex" : "none";
         document.getElementById("modalBanner").classList.add("show");
       }
@@ -1286,6 +1319,35 @@
       };
       window.__onRustNav = (tab) => {
         switchTab(tab);
+      };
+      window.__onRustUpdateResult = (res) => {
+        const t = getT();
+        const btn = document.getElementById("btnCheckUpdate");
+        btn.disabled = false;
+        btn.textContent = t.checkUpdateBtn;
+        if (!res || !res.ok) {
+          showBanner(t.updateErrT, t.updateErrD, true);
+          return;
+        }
+        if (res.hasUpdate) {
+          showBanner(
+            `${t.updateAvailT} (v${res.version})`,
+            res.notes || `Versi baru v${res.version} tersedia.`,
+            true,
+            {
+              downloadUrl: res.downloadUrl,
+              webUrl: res.url,
+              actionLabel: t.updateNowBtn,
+              webLabel: t.openWebBtn
+            }
+          );
+        } else {
+          showBanner(t.updateLatestT, t.updateLatestD, true);
+        }
+      };
+      window.__onRustUpdateFailed = (msg) => {
+        const t = getT();
+        showBanner(t.updateErrT, msg || t.updateErrD, true);
       };
 
       ipc({ cmd: "ready" });
