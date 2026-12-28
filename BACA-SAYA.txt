@@ -1,0 +1,7 @@
+﻿Multi Clicker v1.0.0
+Auto Clicker Ringan (Single Click & Multi-Point Overlay)
+by Silentia Labs — https://silentialabs.my.id
+
+Hotkey Default: F6 (Start / Stop)
+Konfigurasi tersimpan di: data\config.json
+

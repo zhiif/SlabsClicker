@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multi Clicker</title>
+  <style>
+    :root, [data-theme="dark"] {
+      --bg: #000000;
+      --panel: #070709;
+      --sub: #0f0f13;
+      --border: #202028;
+      --text: #f4f4f5;
+      --muted: #8b8b96;
+      --accent: #ffffff;
+      --accent-dark: #d4d4d8;
+      --accent-fg: #09090b;
+      --accent-soft: rgba(255, 255, 255, 0.08);
+      --accent-border: rgba(255, 255, 255, 0.22);
+      --danger: #f87171;
+      --ok: #4ade80;
+    }
+    [data-theme="light"] {
+      --bg: #f4f4f5;
+      --panel: #ffffff;
+      --sub: #f4f4f6;
+      --border: #e4e4e7;
+      --text: #18181b;
+      --muted: #71717a;
+      --accent: #18181b;
+      --accent-dark: #27272a;
+      --accent-fg: #ffffff;
+      --accent-soft: rgba(24, 24, 27, 0.08);
+      --accent-border: rgba(24, 24, 27, 0.22);
+      --danger: #dc2626;
+      --ok: #16a34a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 13px; user-select: none;
+    }
+
+    #appWindow {
+      width: 100%; height: 100%;
+      display: flex; flex-direction: column;
+      background: var(--bg); border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    /* Titlebar */
+    .titlebar {
+      height: 36px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 8px 0 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+    }
+    .titlebar-drag {
+      display: flex; align-items: center; gap: 8px;
+      flex: 1; height: 100%; cursor: default;
+    }
+    .title-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent);
+      transition: 0.2s;
+    }
+    .title-dot.running { background: var(--ok); box-shadow: 0 0 8px rgba(74, 222, 128, 0.7); }
+    .title-text { font-size: 12px; font-weight: 700; color: var(--text); }
+    .win-controls { display: flex; gap: 4px; }
+    .win-btn {
+      width: 28px; height: 26px; border: none; border-radius: 6px;
+      background: transparent; color: var(--muted); cursor: pointer;
+      display: grid; place-items: center; font-size: 12px; transition: 0.15s;
+    }
+    .win-btn:hover { background: var(--sub); color: var(--text); }
+    .win-btn.close:hover { background: rgba(248, 113, 113, 0.15); color: var(--danger); }
+
+    /* Body Layout */
+    .app-body { flex: 1; min-height: 0; display: flex; padding: 12px; gap: 12px; }
+
+    /* Sidebar */
+    .sidebar {
+      width: 190px; flex-shrink: 0;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 18px;
+    }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+      background: #09090b; border: 1px solid var(--accent-border);
+      display: grid; place-items: center; color: var(--text);
+    }
+    .brand-name { font-size: 14px; font-weight: 700; line-height: 1.2; }
+    .brand-ver { font-size: 11px; color: var(--muted); }
+
+    .nav { display: flex; flex-direction: column; gap: 4px; }
+    .nav-btn {
+      display: flex; align-items: center; gap: 9px;
+      padding: 9px 11px; border-radius: 9px; border: 1px solid transparent;
+      background: transparent; color: var(--muted);
+      font-size: 12px; font-weight: 600; cursor: pointer; text-align: left; transition: 0.15s;
+    }
+    .nav-btn:hover { background: var(--sub); color: var(--text); }
+    .nav-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+    .nav-btn svg { width: 15px; height: 15px; flex-shrink: 0; opacity: 0.85; }
+    .nav-btn.active svg { opacity: 1; }
+
+    .sidebar-foot {
+      border-top: 1px solid var(--border); padding-top: 10px;
+      display: flex; flex-direction: column; gap: 7px;
+    }
+    .status-card {
+      padding: 10px 11px; border-radius: 10px;
+      background: var(--sub); border: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 6px;
+      cursor: pointer; transition: 0.15s;
+    }
+    .status-card:hover { border-color: var(--accent-border); }
+    .stat-row {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11.5px; color: var(--muted);
+    }
+    .stat-val { font-family: Consolas, monospace; font-weight: 700; color: var(--text); }
+    .stat-pill {
+      padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: var(--panel); border: 1px solid var(--border); color: var(--muted);
+    }
+    .stat-pill.running {
+      background: rgba(74, 222, 128, 0.14); border-color: rgba(74, 222, 128, 0.4); color: var(--ok);
+    }
+    .hint { font-size: 11px; color: var(--muted); text-align: center; }
+
+    /* Main Content */
+    .main { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; }
+    .view { display: none; height: 100%; width: 100%; min-width: 0; flex-direction: column; gap: 10px; }
+    .view.active { display: flex; }
+
+    .panel {
+      flex: 1; min-height: 0;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .panel-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding-bottom: 12px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    .panel-title { font-size: 14px; font-weight: 700; }
+    .panel-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .panel-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .scroll-body {
+      flex: 1; min-height: 0; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 10px; padding-right: 2px;
+    }
+    .scroll-body::-webkit-scrollbar { width: 5px; }
+    .scroll-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+    .sub-box {
+      padding: 12px 14px; border-radius: 11px;
+      background: var(--sub); border: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .sub-title {
+      font-size: 11px; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.5px;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 11.5px; color: var(--muted); font-weight: 500; }
+
+    .inp, .sel {
+      width: 100%; height: 32px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--panel); color: var(--text);
+      padding: 0 10px; font-size: 12px; outline: none; transition: 0.15s;
+    }
+    .inp:disabled { opacity: 0.45; cursor: not-allowed; }
+    .sel {
+      appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 26px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238b8b96' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 8px center;
+    }
+    .inp:focus, .sel:focus { border-color: var(--accent-border); }
+
+    .seg {
+      display: inline-flex; padding: 3px; border-radius: 8px;
+      background: var(--panel); border: 1px solid var(--border); gap: 3px;
+    }
+    .seg button {
+      flex: 1; padding: 5px 10px; border-radius: 6px; border: none;
+      background: transparent; color: var(--muted); font-size: 11.5px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap;
+    }
+    .seg button.active { background: var(--accent); color: var(--accent-fg); }
+
+    .btn {
+      height: 31px; padding: 0 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--panel); color: var(--text);
+      font-size: 12px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: 0.15s; white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn-primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 700; }
+    .btn-primary:hover { background: var(--accent-dark); }
+    .btn-danger { color: var(--danger); }
+    .btn-danger:hover { border-color: var(--danger); }
+    .btn-sm { height: 27px; padding: 0 9px; font-size: 11.5px; border-radius: 7px; }
+
+    .preset-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      padding: 4px 9px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--panel); color: var(--muted); font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .chip:hover { border-color: var(--accent-border); color: var(--text); }
+
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .switch { position: relative; width: 36px; height: 20px; flex-shrink: 0; display: inline-block; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider-sw {
+      position: absolute; inset: 0; border-radius: 999px; background: var(--border); cursor: pointer; transition: 0.18s;
+    }
+    .slider-sw::before {
+      content: ""; position: absolute; width: 14px; height: 14px; left: 3px; top: 3px;
+      border-radius: 50%; background: var(--text); transition: 0.18s;
+    }
+    .switch input:checked + .slider-sw { background: var(--accent); }
+    .switch input:checked + .slider-sw::before { transform: translateX(16px); background: var(--accent-fg); }
+
+    /* Multi-Point list */
+    .pt-list { display: flex; flex-direction: column; gap: 6px; }
+    .pt-head {
+      display: grid; grid-template-columns: 26px 24px 118px 92px 92px 76px 28px;
+      align-items: center; gap: 7px; padding: 0 8px 2px;
+      font-size: 10.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px;
+    }
+    .pt-row {
+      display: grid; grid-template-columns: 26px 24px 118px 92px 92px 76px 28px;
+      align-items: center; gap: 7px; padding: 7px 8px;
+      border-radius: 9px; background: var(--panel); border: 1px solid var(--border);
+    }
+    .pt-num {
+      width: 22px; height: 22px; border-radius: 50%;
+      background: var(--accent); color: var(--accent-fg);
+      font-size: 11px; font-weight: 700; display: grid; place-items: center;
+    }
+    .pt-xy {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 27px; padding: 0 8px; border-radius: 7px;
+      background: var(--sub); border: 1px solid var(--border);
+      font-family: Consolas, monospace; font-size: 11.5px;
+    }
+    .pt-pick {
+      border: none; background: transparent; color: var(--muted);
+      cursor: pointer; font-size: 11px; padding: 0 2px; display: grid; place-items: center;
+    }
+    .pt-pick:hover { color: var(--text); }
+
+    .pt-empty {
+      padding: 14px; border-radius: 10px;
+      background: var(--panel); border: 1px dashed var(--border);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .pt-empty-title { font-size: 12.5px; font-weight: 700; color: var(--text); }
+    .guide-steps {
+      margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px;
+      font-size: 12px; color: var(--muted); line-height: 1.5;
+    }
+    .guide-steps b { color: var(--text); }
+
+    /* Guide, Settings & About (aligned with TwinKey Mouse) */
+    .setting-list { display: flex; flex-direction: column; gap: 8px; }
+    .setting-row {
+      padding: 12px 14px; border-radius: 11px;
+      background: var(--sub); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    label.setting-row:hover { border-color: var(--accent-border); }
+    .setting-title { font-size: 12.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .setting-desc { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .badge-sm {
+      font-size: 10.5px; padding: 2px 7px; border-radius: 6px; font-weight: 600;
+      background: var(--panel); border: 1px solid var(--border); color: var(--muted);
+    }
+    .badge-sm.ok { color: var(--ok); border-color: rgba(74, 222, 128, 0.35); background: rgba(74, 222, 128, 0.1); }
+
+    .about-top {
+      display: flex; align-items: center; gap: 14px;
+      padding-bottom: 12px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    .about-avatar {
+      width: 56px; height: 56px; border-radius: 12px; flex-shrink: 0;
+      background: var(--sub); border: 1px solid var(--border);
+      display: grid; place-items: center; color: var(--text);
+    }
+    .about-mono { font-family: Consolas, monospace; font-size: 10.5px; color: var(--muted); letter-spacing: 0.04em; }
+    .about-section {
+      padding-bottom: 10px; border-bottom: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .about-label { font-family: Consolas, monospace; font-size: 10px; font-weight: 700; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+    .matrix-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .matrix-card {
+      padding: 9px 10px; border-radius: 9px; background: var(--sub); border: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 4px; min-width: 0; overflow-wrap: break-word;
+    }
+    .guide-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+      overflow-y: auto; padding-right: 2px;
+    }
+    .guide-grid::-webkit-scrollbar { width: 5px; }
+    .guide-grid::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+    .guide-card {
+      padding: 11px 12px; border-radius: 10px; background: var(--sub);
+      border: 1px solid var(--border); display: flex; flex-direction: column; gap: 5px;
+    }
+    .guide-card-title { font-size: 12px; font-weight: 700; color: var(--accent); }
+    .guide-card p { font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+
+    /* Modal / Picker Banner */
+    .banner {
+      position: fixed; inset: 0; z-index: 50;
+      background: rgba(0, 0, 0, 0.72);
+      display: none; place-items: center; padding: 20px;
+    }
+    .banner.show { display: grid; }
+    .banner-card {
+      background: var(--panel); border: 1px solid var(--accent-border);
+      border-radius: 14px; padding: 20px 24px; max-width: 360px; text-align: center;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .banner-card h3 { font-size: 14px; font-weight: 700; }
+    .banner-card p { font-size: 12px; color: var(--muted); line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div id="appWindow">
+    <!-- Titlebar -->
+    <div class="titlebar">
+      <div class="titlebar-drag" id="titleDrag">
+        <span class="title-dot" id="titleDot"></span>
+        <span class="title-text">Multi Clicker</span>
+      </div>
+      <div class="win-controls">
+        <button class="win-btn" id="minBtn" title="Minimize">
+          <svg width="10" height="10" viewBox="0 0 10 10"><path d="M1 5h8" stroke="currentColor" stroke-width="1.3"/></svg>
+        </button>
+        <button class="win-btn close" id="closeBtn" data-i18n-title="hideToTray" title="Sembunyikan ke Tray">
+          <svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 2l6 6M8 2L2 8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="app-body">
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <div>
+          <div class="brand">
+            <div class="brand-icon" style="padding:4px;">
+              <img src="http://app.localhost/logo.png" alt="MC" style="width:100%; height:100%; object-fit:contain;" />
+            </div>
+            <div>
+              <div class="brand-name">Multi Clicker</div>
+              <div class="brand-ver">v1.0.0</div>
+            </div>
+          </div>
+
+          <nav class="nav">
+            <button class="nav-btn active" data-tab="single" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4"/></svg>
+              <span data-i18n="navSingle">Single Click</span>
+            </button>
+            <button class="nav-btn" data-tab="multi" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><circle cx="12" cy="17" r="3"/></svg>
+              <span data-i18n="navMulti">Multi-Point</span>
+            </button>
+            <button class="nav-btn" data-tab="guide" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              <span data-i18n="navGuide">Panduan</span>
+            </button>
+            <button class="nav-btn" data-tab="settings" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              <span data-i18n="navSettings">Pengaturan</span>
+            </button>
+            <button class="nav-btn" data-tab="about" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+              <span data-i18n="navAbout">Tentang</span>
+            </button>
+          </nav>
+        </div>
+
+        <div class="sidebar-foot">
+          <div class="status-card" id="sideToggleBtn">
+            <div class="stat-row">
+              <span data-i18n="statusLabel">Status</span>
+              <span id="sideStatus" class="stat-pill">Siap</span>
+            </div>
+            <div class="stat-row">
+              <span>Hotkey</span>
+              <span id="sideHotkey" class="stat-val">F6</span>
+            </div>
+            <div class="stat-row">
+              <span data-i18n="totalClicksLabel">Total Klik</span>
+              <span id="sideClicks" class="stat-val">0</span>
+            </div>
+            <div class="stat-row">
+              <span data-i18n="cursorLabel">Kursor</span>
+              <span id="sideCursor" class="stat-val">0, 0</span>
+            </div>
+          </div>
+          <div class="hint">by <b>Silentia Labs</b></div>
+        </div>
+      </aside>
+
+      <!-- Main Panel -->
+      <main class="main">
+        <!-- TAB 1: SINGLE CLICK -->
+        <section class="view active" id="view-single">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <div class="panel-title" data-i18n="singleTitle">Single Click Mode</div>
+                <div class="panel-sub" data-i18n="singleSub">Klik otomatis cepat pada posisi kursor saat ini atau titik tetap.</div>
+              </div>
+              <div class="panel-actions">
+                <button id="resetClicksBtn" class="btn" type="button" data-i18n="resetBtn">Reset Klik</button>
+                <button id="mainToggleBtn" class="btn btn-primary" type="button">▶ Mulai (F6)</button>
+              </div>
+            </div>
+
+            <div class="scroll-body">
+              <div class="sub-box">
+                <div class="sub-title" data-i18n="sIntervalSec">Interval &amp; Kecepatan</div>
+                <div class="grid-2">
+                  <div class="field">
+                    <label><span data-i18n="sIntervalLbl">Interval Klik (ms)</span> — <b id="cpsReadout" style="color:var(--text);">10.0 CPS</b></label>
+                    <input id="sInterval" class="inp" type="number" min="1" max="3600000" value="100" />
+                  </div>
+                  <div class="field">
+                    <label data-i18n="jitterLbl">Random Jitter (± ms)</label>
+                    <input id="sJitter" class="inp" type="number" min="0" max="5000" value="0" />
+                  </div>
+                </div>
+                <div class="preset-row">
+                  <button class="chip" data-ms="10" type="button">10 ms (100 CPS)</button>
+                  <button class="chip" data-ms="25" type="button">25 ms (40 CPS)</button>
+                  <button class="chip" data-ms="50" type="button">50 ms (20 CPS)</button>
+                  <button class="chip" data-ms="100" type="button">100 ms (10 CPS)</button>
+                  <button class="chip" data-ms="500" type="button">500 ms (2 CPS)</button>
+                  <button class="chip" data-ms="1000" type="button">1000 ms (1 CPS)</button>
+                </div>
+              </div>
+
+              <div class="sub-box">
+                <div class="sub-title" data-i18n="sBtnRepeatSec">Tombol &amp; Pengulangan</div>
+                <div class="grid-3">
+                  <div class="field">
+                    <label data-i18n="mouseBtnLbl">Tombol Mouse</label>
+                    <select id="sButton" class="sel">
+                      <option value="left" data-i18n="btnLeft">Left (Kiri)</option>
+                      <option value="right" data-i18n="btnRight">Right (Kanan)</option>
+                      <option value="middle" data-i18n="btnMiddle">Middle (Tengah)</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label data-i18n="clickTypeLbl">Tipe Klik</label>
+                    <select id="sClickType" class="sel">
+                      <option value="single">Single Click</option>
+                      <option value="double">Double Click</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label data-i18n="repeatModeLbl">Batas Klik</label>
+                    <select id="sRepeatMode" class="sel">
+                      <option value="infinite" data-i18n="optInfinite">Tanpa Batas</option>
+                      <option value="count" data-i18n="optCount">Jumlah Tertentu</option>
+                    </select>
+                  </div>
+                </div>
+                <div id="sCountRow" class="field" style="display:none; max-width: 190px;">
+                  <label data-i18n="repeatCountLbl">Jumlah Klik</label>
+                  <input id="sRepeatCount" class="inp" type="number" min="1" value="100" />
+                </div>
+              </div>
+
+              <div class="sub-box">
+                <div class="sub-title" data-i18n="sPosSec">Posisi Kursor</div>
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                  <div class="seg" id="sPosSeg">
+                    <button data-pos="current" class="active" type="button" data-i18n="posCurrent">Ikuti Kursor</button>
+                    <button data-pos="fixed" type="button" data-i18n="posFixed">Titik Tetap</button>
+                  </div>
+                  <div id="sFixedBox" style="display:none; align-items:center; gap:8px;">
+                    <span style="font-size:12px; color:var(--muted);">X:</span>
+                    <input id="sX" class="inp" type="number" style="width:74px;" value="500" />
+                    <span style="font-size:12px; color:var(--muted);">Y:</span>
+                    <input id="sY" class="inp" type="number" style="width:74px;" value="400" />
+                    <button id="sPickBtn" class="btn btn-sm btn-primary" type="button" data-i18n="pickScreenBtn">Pilih di Layar</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: MULTI-POINT -->
+        <section class="view" id="view-multi">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <div class="panel-title" data-i18n="multiTitle">Multi-Point Mode</div>
+                <div class="panel-sub" data-i18n="multiSub">Klik berurutan ke banyak titik di layar — geser bulatan angka seperti Android.</div>
+              </div>
+              <div class="panel-actions">
+                <button id="resetClicksBtnM" class="btn" type="button" data-i18n="resetBtn">Reset Klik</button>
+                <button id="mainToggleBtnM" class="btn btn-primary" type="button">▶ Mulai (F6)</button>
+              </div>
+            </div>
+
+            <div class="scroll-body">
+              <div class="sub-box">
+                <div class="toggle-row">
+                  <div>
+                    <div style="font-size:12.5px; font-weight:700;" data-i18n="overlayTitle">Penanda Titik Mengambang (Overlay)</div>
+                    <div style="font-size:11.5px; color:var(--muted);" data-i18n="overlayDesc">Munculkan lingkaran angka di layar agar bisa digeser bebas.</div>
+                  </div>
+                  <label class="switch">
+                    <input id="mShowMarkers" type="checkbox" />
+                    <span class="slider-sw"></span>
+                  </label>
+                </div>
+
+                <div class="grid-3">
+                  <div class="field">
+                    <label data-i18n="loopModeLbl">Mode Loop</label>
+                    <select id="mLoopMode" class="sel">
+                      <option value="infinite" data-i18n="optInfinite">Tanpa Batas</option>
+                      <option value="count" data-i18n="optLoopCount">Ulangi N Kali</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label data-i18n="loopCountLbl">Jumlah Loop</label>
+                    <input id="mLoopCount" class="inp" type="number" min="1" value="10" />
+                  </div>
+                  <div class="field">
+                    <label data-i18n="jitterLbl">Random Jitter (± ms)</label>
+                    <input id="mJitter" class="inp" type="number" min="0" max="5000" value="0" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="sub-box">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                  <span class="sub-title"><span data-i18n="targetListTitle">Daftar Titik Target</span> (<span id="mCount">0</span>)</span>
+                  <div style="display:flex; gap:6px;">
+                    <button id="mAddManualBtn" class="btn btn-sm" type="button" data-i18n="addManualBtn">+ Tambah Manual</button>
+                    <button id="mAddPickBtn" class="btn btn-sm btn-primary" type="button" data-i18n="addPickBtn">+ Pilih di Layar</button>
+                  </div>
+                </div>
+                <div id="mList" class="pt-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: PANDUAN -->
+        <section class="view" id="view-guide">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <div class="panel-title" data-i18n="guideTitle">Panduan Penggunaan</div>
+                <div class="panel-sub" data-i18n="guideSub">Langkah singkat mengatur Single Click &amp; Multi-Point Overlay.</div>
+              </div>
+            </div>
+
+            <div class="guide-grid">
+              <div class="guide-card">
+                <div class="guide-card-title" data-i18n="g1T">1. Single Click Mode</div>
+                <p data-i18n="g1D">Atur interval klik (ms) atau pilih preset cepat (misal 100 ms = 10 CPS). Pilih Ikuti Kursor atau Titik Tetap untuk klik di satu posisi tertentu.</p>
+              </div>
+              <div class="guide-card">
+                <div class="guide-card-title" data-i18n="g2T">2. Multi-Point (Banyak Titik)</div>
+                <p data-i18n="g2D">Klik + Pilih di Layar lalu klik area target di layar untuk menambah titik otomatis, atau gunakan + Tambah Manual untuk mengisi koordinat sendiri.</p>
+              </div>
+              <div class="guide-card">
+                <div class="guide-card-title" data-i18n="g3T">3. Penanda Mengambang (Overlay)</div>
+                <p data-i18n="g3D">Aktifkan toggle Penanda Titik Mengambang agar bulatan angka (1, 2, 3...) muncul di layar dan bisa kamu geser bebas seperti auto clicker Android.</p>
+              </div>
+              <div class="guide-card">
+                <div class="guide-card-title" data-i18n="g4T">4. Delay, Jitter &amp; Loop</div>
+                <p data-i18n="g4D">Tiap titik punya kolom Delay (ms) sebagai jeda sebelum pindah ke titik berikutnya. Tambahkan Random Jitter agar pola jeda lebih natural.</p>
+              </div>
+              <div class="guide-card">
+                <div class="guide-card-title" data-i18n="g5T">5. Edit &amp; Reset Klik</div>
+                <p data-i18n="g5D">Centang atau matikan titik tertentu tanpa menghapusnya, ubah tombol (Left/Right/Middle) atau Single/Double, dan klik Reset Klik untuk mengulang hitungan.</p>
+              </div>
+              <div class="guide-card">
+                <div class="guide-card-title" data-i18n="g6T">6. Stop Cepat (F6) &amp; System Tray</div>
+                <p data-i18n="g6D">Tekan F6 (atau hotkey pilihanmu) kapan saja untuk Mulai/Stop. Menekan ✕ menyembunyikan jendela ke System Tray (dekat jam) agar tetap standby.</p>
+              </div>
+              <div class="guide-card" style="grid-column: 1 / -1;">
+                <div class="guide-card-title" data-i18n="g7T">7. Game Admin &amp; Menyala Otomatis</div>
+                <p data-i18n="g7D">Jika klik tidak tembus di game tertentu, aktifkan Jalankan sebagai Administrator di Pengaturan agar aplikasi otomatis restart sebagai Admin. Aktifkan Menyala bersama Windows agar otomatis standby di tray saat PC dinyalakan.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: PENGATURAN -->
+        <section class="view" id="view-settings">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <div class="panel-title" data-i18n="settingsTitle">Pengaturan Umum</div>
+                <div class="panel-sub" data-i18n="settingsSub">Atur hotkey, tampilan, bahasa, dan perilaku aplikasi.</div>
+              </div>
+            </div>
+
+            <div class="scroll-body setting-list">
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title" data-i18n="hkTitle">Hotkey Global</div>
+                  <div class="setting-desc" data-i18n="hkDesc">Tombol cepat untuk mulai dan berhenti klik dari aplikasi mana saja.</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <input id="cfgHotkeyInp" class="inp" type="text" readonly value="F6" style="width:74px; text-align:center; font-family:Consolas,monospace; font-weight:700;" />
+                  <button id="captureHkBtn" class="btn btn-primary" type="button" data-i18n="changeBtn">Ubah</button>
+                  <select id="cfgTriggerMode" class="sel" style="width:168px;">
+                    <option value="toggle" data-i18n="toggleOpt">Sekali Tekan (Start/Stop)</option>
+                    <option value="hold" data-i18n="holdOpt">Tahan Tombol</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title" data-i18n="themeTitle">Tema Tampilan</div>
+                  <div class="setting-desc" data-i18n="themeDesc">Pilih mode hitam pekat atau putih bersih.</div>
+                </div>
+                <div class="seg" id="themeSeg" style="width:auto;">
+                  <button data-th="dark" class="active" type="button">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                    <span data-i18n="themeDark">Gelap</span>
+                  </button>
+                  <button data-th="light" type="button">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                    <span data-i18n="themeLight">Putih</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title" data-i18n="langTitle">Bahasa (Language)</div>
+                  <div class="setting-desc" data-i18n="langDesc">Pilih bahasa antarmuka aplikasi.</div>
+                </div>
+                <select id="cfgLang" class="sel" style="width:165px;">
+                  <option value="id">Bahasa Indonesia</option>
+                  <option value="en">English</option>
+                </select>
+              </div>
+
+              <label class="setting-row" style="cursor:pointer;">
+                <div>
+                  <div class="setting-title" data-i18n="autostartLabel">Menyala bersama Windows</div>
+                  <div class="setting-desc" data-i18n="autostartDesc">Jalankan otomatis di system tray (--tray) saat startup.</div>
+                </div>
+                <span class="switch">
+                  <input id="cfgAutostart" type="checkbox" />
+                  <span class="slider-sw"></span>
+                </span>
+              </label>
+
+              <label class="setting-row" style="cursor:pointer;">
+                <div>
+                  <div class="setting-title">
+                    <span data-i18n="adminLabel">Jalankan sebagai Administrator</span>
+                    <span id="adminBadge" class="badge-sm">Mode Biasa</span>
+                  </div>
+                  <div class="setting-desc" data-i18n="adminDesc">Diperlukan agar klik bekerja di game/aplikasi berhak akses Admin.</div>
+                </div>
+                <span class="switch">
+                  <input id="cfgAdmin" type="checkbox" />
+                  <span class="slider-sw"></span>
+                </span>
+              </label>
+
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title" data-i18n="quitTitle">Tutup Aplikasi</div>
+                  <div class="setting-desc" data-i18n="quitDesc">Menekan tombol (✕) hanya menyembunyikan ke System Tray.</div>
+                </div>
+                <button id="quitBtn" class="btn btn-sm btn-danger" type="button" data-i18n="quitBtn">Keluar Aplikasi</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: TENTANG -->
+        <section class="view" id="view-about">
+          <div class="panel" style="gap:10px;">
+            <div class="about-top">
+              <div class="about-avatar" style="padding:6px;">
+                <img src="http://app.localhost/logo.png" alt="MC" style="width:100%; height:100%; object-fit:contain;" />
+              </div>
+              <div style="min-width:0; flex:1;">
+                <div class="about-mono">MULTI CLICKER • V1.0.0 • WIN-X64</div>
+                <div style="font-size:17px; font-weight:700; margin-top:2px;">Multi Clicker</div>
+                <div style="font-size:12px; color:var(--muted);" data-i18n="aboutSub">Auto Clicker Ringan dengan Single &amp; Multi-Point Overlay</div>
+                <div class="about-mono" style="margin-top:5px; display:flex; align-items:center; gap:8px;">
+                  <span style="color:var(--ok);">● Active Engine</span>
+                  <span>•</span>
+                  <span>Rust + Win32 SendInput</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="scroll-body" style="gap:10px;">
+              <div class="about-section">
+                <span class="about-label" data-i18n="aboutOriginLabel">TENTANG APLIKASI &amp; LATAR BELAKANG</span>
+                <p style="font-size:11.5px; color:var(--text); line-height:1.55;" data-i18n="aboutBody">
+                  Multi Clicker adalah utilitas auto clicker ringan untuk Windows dengan dukungan Single Click cepat dan Multi-Point Overlay (banyak titik mengambang ala Android). Dibangun dengan Rust dan Win32 Native API agar konsumsi CPU tetap rendah, timing presisi, dan tetap satu keluarga desain dengan TwinKey Mouse.
+                </p>
+                <div class="matrix-grid" style="margin-top:2px;">
+                  <div class="matrix-card">
+                    <div style="font-size:11px; font-weight:700; color:var(--accent);" data-i18n="af1T">Native Rust Engine</div>
+                    <div style="font-size:10.5px; color:var(--muted); line-height:1.45;" data-i18n="af1D">Kompilasi native x64 tanpa interpreter agar loop klik presisi dan ringan.</div>
+                  </div>
+                  <div class="matrix-card">
+                    <div style="font-size:11px; font-weight:700; color:var(--accent);" data-i18n="af2T">Single &amp; Multi-Point</div>
+                    <div style="font-size:10.5px; color:var(--muted); line-height:1.45;" data-i18n="af2D">Dukung klik cepat di kursor, titik tetap, atau urutan banyak titik overlay.</div>
+                  </div>
+                  <div class="matrix-card">
+                    <div style="font-size:11px; font-weight:700; color:var(--accent);" data-i18n="af3T">Aman &amp; Praktis</div>
+                    <div style="font-size:10.5px; color:var(--muted); line-height:1.45;" data-i18n="af3D">Random jitter, stop cepat lewat F6, mode System Tray, &amp; opsi Admin.</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="about-section" style="border-bottom:none; padding-bottom:0;">
+                <span class="about-label" data-i18n="aboutOrgLabel">OLEH (BY)</span>
+                <div style="background:var(--sub); border:1px solid var(--border); border-radius:12px; overflow:hidden;">
+                  <div style="padding:11px 14px; display:flex; align-items:center; justify-content:space-between; gap:12px;">
+                    <div style="display:flex; align-items:center; gap:12px; min-width:0;">
+                      <img src="http://app.localhost/silentialabs.png" alt="Silentia Labs" style="width:44px; height:44px; border-radius:10px; border:1px solid var(--border); background:var(--panel); object-fit:cover; flex-shrink:0;" onerror="this.style.display='none'" />
+                      <div style="min-width:0;">
+                        <div style="font-size:14px; font-weight:700;">Silentia Labs</div>
+                        <div class="about-mono" style="margin-top:2px;">silentialabs.my.id</div>
+                      </div>
+                    </div>
+                    <button class="btn btn-primary url-btn" data-url="https://silentialabs.my.id" type="button">Website ↗</button>
+                  </div>
+
+                  <div style="border-top:1px solid var(--border); padding:10px 14px; background:var(--panel); display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                    <div style="display:flex; align-items:center; gap:11px; min-width:0; border-left:2px solid var(--border); padding-left:10px;">
+                      <img src="http://app.localhost/creator.gif" alt="Katsura 自然" style="width:38px; height:38px; border-radius:9px; border:1px solid var(--border); background:var(--sub); object-fit:cover; flex-shrink:0;" onerror="this.style.display='none'" />
+                      <div style="min-width:0;">
+                        <div style="display:flex; align-items:center; gap:6px;">
+                          <span style="font-size:13px; font-weight:700;">Katsura 自然</span>
+                          <span class="badge-sm" style="font-size:9.5px;">DEVELOPER</span>
+                        </div>
+                        <div class="about-mono" style="margin-top:2px;">Multi Clicker</div>
+                      </div>
+                    </div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap; flex-shrink:0;">
+                      <button class="btn btn-sm url-btn" data-url="https://github.com/zhiif" type="button">GitHub ↗</button>
+                      <button class="btn btn-sm url-btn" data-url="https://www.linkedin.com/in/mhd-fekran-nazhif/" type="button">LinkedIn ↗</button>
+                      <button id="btnDonate" class="btn btn-sm" type="button" data-i18n="donateBtn">♥ Dukung</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div style="padding-top:10px; border-top:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; flex-shrink:0;">
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <span class="badge-sm">Rust</span>
+                <span class="badge-sm">WebView2</span>
+                <span class="badge-sm">Win32 API</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span class="badge-sm" style="font-family:Consolas,monospace;">v1.0.0</span>
+                <button id="btnCheckUpdate" class="btn btn-sm" type="button" data-i18n="checkUpdateBtn">Cek Update</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Overlay Banner for Pick / Capture / Notice -->
+  <div id="modalBanner" class="banner">
+    <div class="banner-card">
+      <h3 id="bannerTitle">Pilih Posisi di Layar</h3>
+      <p id="bannerDesc">Klik kiri di mana saja pada layar untuk menangkap koordinat.</p>
+      <div id="bannerActions" style="display:none; justify-content:center; margin-top:4px;">
+        <button id="bannerCloseBtn" class="btn btn-sm btn-primary" type="button">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Donate Modal (TwinKey Mouse style) -->
+  <div id="donateBanner" class="banner">
+    <div class="banner-card" style="max-width:390px; text-align:left; padding:18px 20px; gap:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 id="donateTitle" data-i18n="donateModalTitle" style="font-size:14.5px; font-weight:700;">Traktir Americano ☕</h3>
+        <button id="donateXBtn" class="btn btn-sm" type="button" style="width:28px; padding:0;">✕</button>
+      </div>
+      <p id="donateBody" data-i18n="donateModalBody" style="font-size:12px; color:var(--muted); line-height:1.55;">
+        Multi Clicker dibuat gratis dan tanpa iklan agar kebutuhan klik otomatis Anda berjalan rapi. Jika aplikasi ini membantu pekerjaan atau gaming Anda, dukung pengembangan lewat segelas Americano agar saya makin semangat merilis update dan proyek bermanfaat lainnya!
+      </p>
+      <div style="display:flex; gap:8px;">
+        <button class="btn url-btn" data-url="https://sociabuzz.com/surafound/tribe" type="button" style="flex:1; justify-content:center;">SociaBuzz ↗</button>
+        <button class="btn url-btn" data-url="https://saweria.co/Surafound" type="button" style="flex:1; justify-content:center;">Saweria ↗</button>
+        <button class="btn url-btn" data-url="https://trakteer.id/surafound" type="button" style="flex:1; justify-content:center;">Trakteer ↗</button>
+      </div>
+      <div style="display:flex; justify-content:flex-end; padding-top:8px; border-top:1px solid var(--border);">
+        <button id="donateCloseBtn" class="btn btn-primary" type="button" data-i18n="donateClose">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const ipc = (obj) => window.ipc && window.ipc.postMessage(JSON.stringify(obj));
+
+      let state = {
+        config: null,
+        running: false,
+        total_clicks: 0,
+        cursor_x: 0,
+        cursor_y: 0,
+        is_admin: false
+      };
+      let currentTab = "single";
+      let didInitTab = false;
+
+      const i18n = {
+        id: {
+          hideToTray: "Sembunyikan ke Tray",
+          navSingle: "Single Click", navMulti: "Multi-Point", navGuide: "Panduan", navSettings: "Pengaturan", navAbout: "Tentang",
+          statusLabel: "Status", totalClicksLabel: "Total Klik", cursorLabel: "Kursor",
+          ready: "Siap", active: "Aktif", start: "Mulai", stop: "Stop", resetBtn: "Reset Klik",
+          singleTitle: "Single Click", singleSub: "Klik otomatis di posisi kursor sekarang atau di satu titik tetap.",
+          sIntervalSec: "Jeda Antar Klik", sIntervalLbl: "Jeda Klik (ms)", jitterLbl: "Acak Jeda (± ms, 0 = tetap)",
+          sBtnRepeatSec: "Tombol & Pengulangan", mouseBtnLbl: "Tombol Mouse", btnLeft: "Kiri (Left)", btnRight: "Kanan (Right)", btnMiddle: "Tengah (Middle)",
+          clickTypeLbl: "Jenis Klik", repeatModeLbl: "Pengulangan", optInfinite: "Sampai Dihentikan", optCount: "Jumlah Tertentu", repeatCountLbl: "Berapa Kali Klik",
+          sPosSec: "Posisi Klik", posCurrent: "Ikuti Kursor", posFixed: "Lokasi Tetap", pickScreenBtn: "Pilih Lokasi",
+          multiTitle: "Multi-Point (Banyak Titik)", multiSub: "Klik berurutan ke banyak titik di layar — geser bulatan angka seperti Android.",
+          overlayTitle: "Tampilkan Bulatan Angka di Layar", overlayDesc: "Munculkan bulatan 1, 2, 3 di layar agar bisa digeser langsung ke target.",
+          loopModeLbl: "Pengulangan", optLoopCount: "Ulangi Beberapa Kali", loopCountLbl: "Ulangi Berapa Kali",
+          targetListTitle: "Daftar Titik Klik", addManualBtn: "+ Tambah Manual", addPickBtn: "+ Pilih di Layar",
+          emptyTitle: "Belum ada titik klik",
+          empty1: "Klik <b>+ Pilih di Layar</b> lalu klik posisi target di layar (atau klik <b>+ Tambah Manual</b>).",
+          empty2: "Aktifkan <b>Tampilkan Bulatan Angka di Layar</b> di atas agar bulatan bisa digeser langsung di layar.",
+          empty3: "Tekan tombol <b>Mulai</b> atau tombol pintas di keyboard untuk mulai/berhenti.",
+          colCoord: "Posisi", colBtn: "Tombol", colType: "Klik", colDelay: "Jeda (ms)",
+          guideTitle: "Panduan Penggunaan", guideSub: "Langkah singkat mengatur Single Click & Multi-Point Overlay.",
+          g1T: "1. Single Click", g1D: "Isi Jeda Klik (1000 ms = 1 detik, 100 ms = 10 klik/detik) atau pilih tombol cepat di bawahnya. Pilih Ikuti Kursor untuk klik di posisi mouse, atau Lokasi Tetap lalu klik Pilih Lokasi.",
+          g2T: "2. Multi-Point (Banyak Titik)", g2D: "Klik berurutan dari titik 1, 2, 3, dst. Klik + Pilih di Layar (jendela otomatis mengecil supaya kamu bisa langsung klik target di layar), atau + Tambah Manual untuk isi angka sendiri.",
+          g3T: "3. Bulatan Angka di Layar", g3D: "Aktifkan Tampilkan Bulatan Angka di Layar agar bulatan 1, 2, 3 muncul dan bisa digeser langsung ke target seperti auto clicker Android. Saat berjalan, bulatan otomatis tembus klik.",
+          g4T: "4. Jeda, Acak Jeda & Pengulangan", g4D: "Kolom Jeda (ms) di tiap titik adalah waktu tunggu sebelum pindah ke titik berikutnya. Isi Acak Jeda (0 = tetap) agar jeda klik lebih bervariasi, lalu atur Pengulangan (Sampai Dihentikan / Ulangi Beberapa Kali).",
+          g5T: "5. Atur, Nonaktifkan & Reset", g5D: "Hapus centang Aktif jika ingin melewati titik tanpa menghapusnya. Klik ikon bidik di samping posisi untuk memindah titik itu saja, atau Reset Klik untuk mengulang hitungan Total Klik.",
+          g6T: "6. Tombol Pintas (F6) & System Tray", g6D: "Tekan F6 (bisa diubah di Pengaturan, mode Sekali Tekan atau Tahan Tombol) kapan saja untuk Mulai/Stop. Menekan ✕ hanya menyembunyikan ke System Tray (klik kanan ikon di pojok kanan bawah untuk Keluar).",
+          g7T: "7. Game Admin & Menyala Otomatis", g7D: "Jika klik tidak masuk di game/aplikasi tertentu, aktifkan Jalankan sebagai Administrator di Pengaturan. Aktifkan Menyala bersama Windows agar aplikasi otomatis standby di tray saat PC dinyalakan.",
+          settingsTitle: "Pengaturan Umum", settingsSub: "Atur hotkey, tampilan, bahasa, dan perilaku aplikasi.",
+          hkTitle: "Tombol Pintas (Start / Stop)", hkDesc: "Tekan tombol ini kapan saja (termasuk di dalam game) untuk mulai atau berhenti.", changeBtn: "Ubah", toggleOpt: "Sekali Tekan (Start/Stop)", holdOpt: "Tahan Tombol",
+          themeTitle: "Tema Tampilan", themeDesc: "Pilih mode hitam pekat atau putih bersih.", themeDark: "Gelap", themeLight: "Putih",
+          langTitle: "Bahasa (Language)", langDesc: "Pilih bahasa antarmuka aplikasi.",
+          autostartLabel: "Menyala bersama Windows", autostartDesc: "Otomatis standby di tray (pojok kanan bawah) saat Windows menyala.",
+          adminLabel: "Jalankan sebagai Administrator", adminDesc: "Aktifkan jika klik tidak berfungsi di game/aplikasi yang butuh izin Admin.",
+          adminMode: "Admin", normalMode: "Mode Biasa",
+          quitTitle: "Tutup Aplikasi", quitDesc: "Menekan tombol (✕) hanya menyembunyikan ke System Tray.", quitBtn: "Keluar Aplikasi",
+          aboutSub: "Auto Clicker Ringan dengan Single & Multi-Point Overlay",
+          aboutOriginLabel: "TENTANG APLIKASI & LATAR BELAKANG",
+          aboutBody: "Multi Clicker adalah utilitas auto clicker ringan untuk Windows dengan dukungan Single Click cepat dan Multi-Point Overlay (banyak titik mengambang ala Android). Dibangun dengan Rust dan Win32 Native API agar konsumsi CPU tetap rendah, timing presisi, dan tetap satu keluarga desain dengan TwinKey Mouse.",
+          af1T: "Native Rust Engine", af1D: "Kompilasi native x64 tanpa interpreter agar loop klik presisi dan ringan.",
+          af2T: "Single & Multi-Point", af2D: "Dukung klik cepat di kursor, titik tetap, atau urutan banyak titik overlay.",
+          af3T: "Aman & Praktis", af3D: "Random jitter, stop cepat lewat F6, mode System Tray, & opsi Admin.",
+          aboutOrgLabel: "OLEH (BY)", donateBtn: "♥ Dukung", checkUpdateBtn: "Cek Update",
+          donateModalTitle: "Traktir Americano ☕",
+          donateModalBody: "Multi Clicker dibuat gratis dan tanpa iklan agar kebutuhan klik otomatis Anda berjalan rapi. Jika aplikasi ini membantu pekerjaan atau gaming Anda, dukung pengembangan lewat segelas Americano agar saya makin semangat merilis update dan proyek bermanfaat lainnya!",
+          donateClose: "Tutup",
+          updateSoonT: "Cek Update", updateSoonD: "Fitur pengecekan update otomatis sedang disiapkan (Coming Soon).",
+          hkBannerT: "Tekan Tombol Hotkey Baru", hkBannerD: "Tekan sembarang tombol keyboard (mis. F6, F7, F8, Insert, dll) untuk dijadikan hotkey."
+        },
+        en: {
+          hideToTray: "Hide to Tray",
+          navSingle: "Single Click", navMulti: "Multi-Point", navGuide: "Guide", navSettings: "Settings", navAbout: "About",
+          statusLabel: "Status", totalClicksLabel: "Total Clicks", cursorLabel: "Cursor",
+          ready: "Ready", active: "Active", start: "Start", stop: "Stop", resetBtn: "Reset Clicks",
+          singleTitle: "Single Click", singleSub: "Auto-click at current cursor position or one fixed location.",
+          sIntervalSec: "Click Delay", sIntervalLbl: "Click Delay (ms)", jitterLbl: "Random Delay (± ms, 0 = fixed)",
+          sBtnRepeatSec: "Button & Repeat", mouseBtnLbl: "Mouse Button", btnLeft: "Left", btnRight: "Right", btnMiddle: "Middle",
+          clickTypeLbl: "Click Type", repeatModeLbl: "Repeat", optInfinite: "Until Stopped", optCount: "Fixed Count", repeatCountLbl: "How Many Clicks",
+          sPosSec: "Click Position", posCurrent: "Follow Cursor", posFixed: "Fixed Location", pickScreenBtn: "Pick Location",
+          multiTitle: "Multi-Point", multiSub: "Click multiple screen points in order — drag numbered circles like Android.",
+          overlayTitle: "Show Numbered Circles on Screen", overlayDesc: "Display circles 1, 2, 3 on screen so you can drag them directly onto targets.",
+          loopModeLbl: "Repeat", optLoopCount: "Repeat N Times", loopCountLbl: "Repeat How Many Times",
+          targetListTitle: "Click Points", addManualBtn: "+ Add Manual", addPickBtn: "+ Pick on Screen",
+          emptyTitle: "No click points yet",
+          empty1: "Click <b>+ Pick on Screen</b> then click a target on screen (or click <b>+ Add Manual</b>).",
+          empty2: "Turn on <b>Show Numbered Circles on Screen</b> above so circles can be dragged directly.",
+          empty3: "Press <b>Start</b> or your keyboard shortcut key to start/stop.",
+          colCoord: "Position", colBtn: "Button", colType: "Click", colDelay: "Delay (ms)",
+          guideTitle: "User Guide", guideSub: "Quick steps to use Single Click & Multi-Point.",
+          g1T: "1. Single Click", g1D: "Set Click Delay (1000 ms = 1 sec, 100 ms = 10 clicks/sec) or pick a quick preset. Choose Follow Cursor to click where your mouse is, or Fixed Location then Pick Location.",
+          g2T: "2. Multi-Point", g2D: "Clicks in order from point 1, 2, 3, etc. Click + Pick on Screen (window minimizes so you can click directly on screen), or + Add Manual to type coordinates.",
+          g3T: "3. Numbered Circles on Screen", g3D: "Enable Show Numbered Circles on Screen to display draggable 1, 2, 3 circles like Android auto clickers. While running, circles turn green and become click-through.",
+          g4T: "4. Delay, Random Delay & Repeat", g4D: "Delay (ms) on each row is the wait time before moving to the next point. Set Random Delay (0 = fixed) for natural timing, and choose Until Stopped or Repeat N Times.",
+          g5T: "5. Edit, Disable & Reset", g5D: "Uncheck Active to skip a point without deleting it. Click the target icon next to coordinates to re-pick that point, or Reset Clicks to zero the Total Clicks counter.",
+          g6T: "6. Shortcut Key (F6) & System Tray", g6D: "Press F6 (changeable in Settings, Press Once or Hold Key mode) anytime to Start/Stop. Clicking ✕ hides to the System Tray (right-click tray icon to Quit).",
+          g7T: "7. Admin Games & Auto-Start", g7D: "If clicks don't register in certain games/apps, enable Run as Administrator in Settings. Enable Launch with Windows to start automatically in the tray.",
+          settingsTitle: "General Settings", settingsSub: "Configure hotkey, theme, language, and app behavior.",
+          hkTitle: "Global Hotkey (Start / Stop)", hkDesc: "Press this key anytime (even inside games) to start or stop clicking.", changeBtn: "Change", toggleOpt: "Press Once (Start/Stop)", holdOpt: "Hold Key",
+          themeTitle: "Appearance Theme", themeDesc: "Choose pure black or clean white mode.", themeDark: "Dark", themeLight: "Light",
+          langTitle: "Language", langDesc: "Choose application interface language.",
+          autostartLabel: "Launch with Windows", autostartDesc: "Automatically start in system tray (--tray) on startup.",
+          adminLabel: "Run as Administrator", adminDesc: "Required so clicks work inside games/apps running as Admin.",
+          adminMode: "Admin", normalMode: "Standard",
+          quitTitle: "Quit Application", quitDesc: "Clicking (✕) only hides the window to System Tray.", quitBtn: "Quit App",
+          aboutSub: "Lightweight Auto Clicker with Single & Multi-Point Overlay",
+          aboutOriginLabel: "ABOUT APPLICATION & BACKGROUND",
+          aboutBody: "Multi Clicker is a lightweight Windows auto clicker supporting fast Single Click and Multi-Point Overlay (floating numbered targets like Android). Built with Rust and Win32 Native API for low CPU usage, accurate timing, and a unified design family with TwinKey Mouse.",
+          af1T: "Native Rust Engine", af1D: "Compiled native x64 without an interpreter for fast, accurate click loops.",
+          af2T: "Single & Multi-Point", af2D: "Supports clicking at cursor, fixed position, or multi-point overlay sequences.",
+          af3T: "Safe & Practical", af3D: "Random jitter, instant F6 stop, System Tray mode, & Admin elevation.",
+          aboutOrgLabel: "BY", donateBtn: "♥ Support", checkUpdateBtn: "Check Update",
+          donateModalTitle: "Buy Me an Americano ☕",
+          donateModalBody: "Multi Clicker is free and ad-free so your auto-clicking workflow just works. If this utility helps your work or gaming, consider supporting development with an Americano to keep future updates and new projects flowing!",
+          donateClose: "Close",
+          updateSoonT: "Check Update", updateSoonD: "Automatic update checker is coming soon.",
+          hkBannerT: "Press New Hotkey", hkBannerD: "Press any keyboard key (e.g. F6, F7, F8, Insert, etc.) to set as hotkey."
+        }
+      };
+
+      function getT() {
+        const lang = (state.config && state.config.lang) || "id";
+        return i18n[lang] || i18n.id;
+      }
+
+      function applyLang() {
+        const t = getT();
+        document.querySelectorAll("[data-i18n]").forEach((el) => {
+          const k = el.getAttribute("data-i18n");
+          if (t[k] !== undefined) el.textContent = t[k];
+        });
+        document.querySelectorAll("[data-i18n-title]").forEach((el) => {
+          const k = el.getAttribute("data-i18n-title");
+          if (t[k] !== undefined) el.setAttribute("title", t[k]);
+        });
+        const ab = document.getElementById("adminBadge");
+        if (ab) ab.textContent = state.is_admin ? t.adminMode : t.normalMode;
+      }
+
+      // Titlebar drag & controls
+      document.getElementById("titleDrag").addEventListener("mousedown", (e) => {
+        if (e.button === 0) ipc({ cmd: "win_drag" });
+      });
+      document.getElementById("minBtn").onclick = () => ipc({ cmd: "win_min" });
+      document.getElementById("closeBtn").onclick = () => ipc({ cmd: "win_hide" });
+      document.getElementById("quitBtn").onclick = () => ipc({ cmd: "quit" });
+
+      // Tabs
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.onclick = () => {
+          currentTab = btn.dataset.tab;
+          document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${currentTab}`));
+          if (state.config && (currentTab === "single" || currentTab === "multi")) {
+            state.config.mode = currentTab;
+            pushSave();
+          }
+        };
+      });
+
+      function switchTab(tab) {
+        const btn = document.querySelector(`.nav-btn[data-tab="${tab}"]`);
+        if (btn) btn.click();
+      }
+
+      // Main controls
+      const toggleFn = () => ipc({ cmd: "toggle_run" });
+      const resetFn = () => ipc({ cmd: "reset_clicks" });
+      document.getElementById("mainToggleBtn").onclick = toggleFn;
+      document.getElementById("mainToggleBtnM").onclick = toggleFn;
+      document.getElementById("sideToggleBtn").onclick = toggleFn;
+      document.getElementById("resetClicksBtn").onclick = resetFn;
+      document.getElementById("resetClicksBtnM").onclick = resetFn;
+
+      function pushSave() {
+        if (!state.config) return;
+        ipc({ cmd: "save_config", config: state.config });
+      }
+
+      function applyStateToUI() {
+        if (!state.config) return;
+        const cfg = state.config;
+        document.documentElement.setAttribute("data-theme", cfg.theme || "dark");
+        document.querySelectorAll("#themeSeg button").forEach((b) => b.classList.toggle("active", b.dataset.th === (cfg.theme || "dark")));
+
+        // Single
+        const s = cfg.single;
+        document.getElementById("sInterval").value = s.interval_ms;
+        const unit = (cfg.lang || "id") === "en" ? "clicks/sec" : "klik/detik";
+        document.getElementById("cpsReadout").textContent = `${(1000 / Math.max(1, s.interval_ms)).toFixed(1)} ${unit}`;
+        document.getElementById("sJitter").value = s.jitter_ms;
+        document.getElementById("sButton").value = s.button;
+        document.getElementById("sClickType").value = s.click_type;
+        document.getElementById("sRepeatMode").value = s.repeat_mode;
+        document.getElementById("sRepeatCount").value = s.repeat_count;
+        document.getElementById("sCountRow").style.display = s.repeat_mode === "count" ? "flex" : "none";
+        document.querySelectorAll("#sPosSeg button").forEach((b) => b.classList.toggle("active", b.dataset.pos === s.pos_mode));
+        document.getElementById("sFixedBox").style.display = s.pos_mode === "fixed" ? "flex" : "none";
+        document.getElementById("sX").value = s.x;
+        document.getElementById("sY").value = s.y;
+
+        // Multi
+        const m = cfg.multi;
+        document.getElementById("mShowMarkers").checked = !!m.show_markers;
+        document.getElementById("mLoopMode").value = m.loop_mode;
+        document.getElementById("mLoopCount").value = m.loop_count;
+        document.getElementById("mLoopCount").disabled = m.loop_mode !== "count";
+        document.getElementById("mJitter").value = m.jitter_ms;
+
+        // Settings
+        document.getElementById("cfgHotkeyInp").value = cfg.hotkey_label || "F6";
+        document.getElementById("cfgTriggerMode").value = cfg.trigger_mode || "toggle";
+        document.getElementById("cfgLang").value = cfg.lang || "id";
+        document.getElementById("cfgAutostart").checked = !!cfg.autostart;
+        document.getElementById("cfgAdmin").checked = !!cfg.run_as_admin;
+        const ab = document.getElementById("adminBadge");
+        ab.classList.toggle("ok", !!state.is_admin);
+
+        applyLang();
+        renderPoints();
+
+        if (!didInitTab) {
+          didInitTab = true;
+          if (cfg.mode && (cfg.mode === "single" || cfg.mode === "multi") && cfg.mode !== currentTab) {
+            switchTab(cfg.mode);
+          }
+        }
+
+        updateLiveStatus();
+      }
+
+      function updateLiveStatus() {
+        const r = !!state.running;
+        const t = getT();
+        const hk = state.config ? (state.config.hotkey_label || "F6") : "F6";
+        document.getElementById("titleDot").classList.toggle("running", r);
+        const sideSt = document.getElementById("sideStatus");
+        sideSt.textContent = r ? t.active : t.ready;
+        sideSt.classList.toggle("running", r);
+        document.getElementById("sideHotkey").textContent = hk;
+        const label = r ? `■ ${t.stop} (${hk})` : `▶ ${t.start} (${hk})`;
+        document.getElementById("mainToggleBtn").textContent = label;
+        document.getElementById("mainToggleBtnM").textContent = label;
+        document.getElementById("sideClicks").textContent = state.total_clicks.toLocaleString();
+        document.getElementById("sideCursor").textContent = `${state.cursor_x}, ${state.cursor_y}`;
+      }
+
+      function renderPoints() {
+        const t = getT();
+        const pts = state.config.multi.points || [];
+        document.getElementById("mCount").textContent = pts.length;
+        const list = document.getElementById("mList");
+        list.innerHTML = "";
+        if (pts.length === 0) {
+          list.innerHTML = `
+            <div class="pt-empty">
+              <div class="pt-empty-title">${t.emptyTitle}</div>
+              <ol class="guide-steps">
+                <li>${t.empty1}</li>
+                <li>${t.empty2}</li>
+                <li>${t.empty3}</li>
+              </ol>
+            </div>
+          `;
+          return;
+        }
+        const head = document.createElement("div");
+        head.className = "pt-head";
+        head.innerHTML = `<span>#</span><span>Aktif</span><span>${t.colCoord}</span><span>${t.colBtn}</span><span>${t.colType}</span><span>${t.colDelay}</span><span></span>`;
+        list.appendChild(head);
+
+        pts.forEach((pt, idx) => {
+          const row = document.createElement("div");
+          row.className = "pt-row";
+          row.innerHTML = `
+            <span class="pt-num">${idx + 1}</span>
+            <input type="checkbox" ${pt.enabled ? "checked" : ""} style="accent-color:var(--accent); cursor:pointer;" />
+            <div class="pt-xy">
+              <span>${pt.x}, ${pt.y}</span>
+              <button class="pt-pick" type="button">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+              </button>
+            </div>
+            <select class="sel" style="height:27px; font-size:11.5px;">
+              <option value="left" ${pt.button === "left" ? "selected" : ""}>Left</option>
+              <option value="right" ${pt.button === "right" ? "selected" : ""}>Right</option>
+              <option value="middle" ${pt.button === "middle" ? "selected" : ""}>Middle</option>
+            </select>
+            <select class="sel" style="height:27px; font-size:11.5px;">
+              <option value="single" ${pt.click_type === "single" ? "selected" : ""}>Single</option>
+              <option value="double" ${pt.click_type === "double" ? "selected" : ""}>Double</option>
+            </select>
+            <input class="inp" type="number" min="5" value="${pt.delay_ms}" style="height:27px; font-size:11.5px;" />
+            <button class="btn btn-sm btn-danger" type="button" style="padding:0;">×</button>
+          `;
+          const [chk, pickBtn, selBtn, selType, inpDelay, delBtn] = [
+            row.querySelector("input[type='checkbox']"),
+            row.querySelector(".pt-pick"),
+            row.querySelectorAll("select")[0],
+            row.querySelectorAll("select")[1],
+            row.querySelector("input[type='number']"),
+            row.querySelector(".btn-danger")
+          ];
+          chk.onchange = () => { pt.enabled = chk.checked; pushSave(); };
+          pickBtn.onclick = () => ipc({ cmd: "pick_pos", target: `multi_edit:${pt.id}` });
+          selBtn.onchange = () => { pt.button = selBtn.value; pushSave(); };
+          selType.onchange = () => { pt.click_type = selType.value; pushSave(); };
+          inpDelay.onchange = () => { pt.delay_ms = Math.max(5, parseInt(inpDelay.value, 10) || 100); pushSave(); };
+          delBtn.onclick = () => {
+            state.config.multi.points = state.config.multi.points.filter(x => x.id !== pt.id);
+            renderPoints();
+            pushSave();
+          };
+          list.appendChild(row);
+        });
+      }
+
+      // Single Click listeners
+      document.getElementById("sInterval").oninput = (e) => {
+        const v = Math.max(1, parseInt(e.target.value, 10) || 100);
+        state.config.single.interval_ms = v;
+        const unit = (state.config.lang || "id") === "en" ? "clicks/sec" : "klik/detik";
+        document.getElementById("cpsReadout").textContent = `${(1000 / v).toFixed(1)} ${unit}`;
+        pushSave();
+      };
+      document.querySelectorAll(".chip[data-ms]").forEach((c) => {
+        c.onclick = () => {
+          const v = parseInt(c.dataset.ms, 10);
+          state.config.single.interval_ms = v;
+          document.getElementById("sInterval").value = v;
+          const unit = (state.config.lang || "id") === "en" ? "clicks/sec" : "klik/detik";
+          document.getElementById("cpsReadout").textContent = `${(1000 / v).toFixed(1)} ${unit}`;
+          pushSave();
+        };
+      });
+      document.getElementById("sJitter").onchange = (e) => { state.config.single.jitter_ms = Math.max(0, parseInt(e.target.value, 10) || 0); pushSave(); };
+      document.getElementById("sButton").onchange = (e) => { state.config.single.button = e.target.value; pushSave(); };
+      document.getElementById("sClickType").onchange = (e) => { state.config.single.click_type = e.target.value; pushSave(); };
+      document.getElementById("sRepeatMode").onchange = (e) => {
+        state.config.single.repeat_mode = e.target.value;
+        document.getElementById("sCountRow").style.display = e.target.value === "count" ? "flex" : "none";
+        pushSave();
+      };
+      document.getElementById("sRepeatCount").onchange = (e) => { state.config.single.repeat_count = Math.max(1, parseInt(e.target.value, 10) || 1); pushSave(); };
+      document.querySelectorAll("#sPosSeg button").forEach((b) => {
+        b.onclick = () => {
+          state.config.single.pos_mode = b.dataset.pos;
+          document.querySelectorAll("#sPosSeg button").forEach((x) => x.classList.toggle("active", x === b));
+          document.getElementById("sFixedBox").style.display = b.dataset.pos === "fixed" ? "flex" : "none";
+          pushSave();
+        };
+      });
+      document.getElementById("sX").onchange = (e) => { state.config.single.x = parseInt(e.target.value, 10) || 0; pushSave(); };
+      document.getElementById("sY").onchange = (e) => { state.config.single.y = parseInt(e.target.value, 10) || 0; pushSave(); };
+      document.getElementById("sPickBtn").onclick = () => ipc({ cmd: "pick_pos", target: "single" });
+
+      // Multi-Point listeners
+      document.getElementById("mShowMarkers").onchange = (e) => { state.config.multi.show_markers = e.target.checked; pushSave(); };
+      document.getElementById("mLoopMode").onchange = (e) => {
+        state.config.multi.loop_mode = e.target.value;
+        document.getElementById("mLoopCount").disabled = e.target.value !== "count";
+        pushSave();
+      };
+      document.getElementById("mLoopCount").onchange = (e) => { state.config.multi.loop_count = Math.max(1, parseInt(e.target.value, 10) || 1); pushSave(); };
+      document.getElementById("mJitter").onchange = (e) => { state.config.multi.jitter_ms = Math.max(0, parseInt(e.target.value, 10) || 0); pushSave(); };
+      document.getElementById("mAddManualBtn").onclick = () => {
+        const pts = state.config.multi.points;
+        const nextId = pts.reduce((m, p) => Math.max(m, p.id), 0) + 1;
+        pts.push({
+          id: nextId,
+          name: `Titik ${nextId}`,
+          enabled: true,
+          x: 400 + (pts.length % 5) * 45,
+          y: 350 + (pts.length % 5) * 35,
+          button: "left",
+          click_type: "single",
+          delay_ms: 200
+        });
+        renderPoints(); pushSave();
+      };
+      document.getElementById("mAddPickBtn").onclick = () => ipc({ cmd: "pick_pos", target: "multi_add" });
+
+      // Settings listeners
+      document.getElementById("captureHkBtn").onclick = () => {
+        const t = getT();
+        showBanner(t.hkBannerT, t.hkBannerD);
+        ipc({ cmd: "capture_hotkey" });
+      };
+      document.getElementById("cfgTriggerMode").onchange = (e) => { state.config.trigger_mode = e.target.value; pushSave(); };
+      document.getElementById("cfgLang").onchange = (e) => {
+        state.config.lang = e.target.value;
+        applyLang();
+        renderPoints();
+        updateLiveStatus();
+        pushSave();
+      };
+      document.getElementById("cfgAutostart").onchange = (e) => { state.config.autostart = e.target.checked; pushSave(); };
+      document.getElementById("cfgAdmin").onchange = (e) => {
+        state.config.run_as_admin = e.target.checked;
+        pushSave();
+        if (e.target.checked && !state.is_admin) {
+          ipc({ cmd: "restart_as_admin" });
+        }
+      };
+      document.querySelectorAll(".url-btn[data-url]").forEach((b) => {
+        b.onclick = () => ipc({ cmd: "open_url", url: b.dataset.url });
+      });
+      document.querySelectorAll("#themeSeg button").forEach((b) => {
+        b.onclick = () => {
+          state.config.theme = b.dataset.th;
+          document.documentElement.setAttribute("data-theme", b.dataset.th);
+          document.querySelectorAll("#themeSeg button").forEach((x) => x.classList.toggle("active", x === b));
+          pushSave();
+        };
+      });
+
+      document.getElementById("btnDonate").onclick = () => {
+        document.getElementById("donateBanner").classList.add("show");
+      };
+      document.getElementById("donateXBtn").onclick = () => document.getElementById("donateBanner").classList.remove("show");
+      document.getElementById("donateCloseBtn").onclick = () => document.getElementById("donateBanner").classList.remove("show");
+      document.getElementById("btnCheckUpdate").onclick = () => {
+        const t = getT();
+        showBanner(t.updateSoonT, t.updateSoonD, true);
+      };
+      document.getElementById("bannerCloseBtn").onclick = () => hideBanner();
+
+      function showBanner(title, desc, closable = false) {
+        document.getElementById("bannerTitle").textContent = title;
+        document.getElementById("bannerDesc").textContent = desc;
+        document.getElementById("bannerActions").style.display = closable ? "flex" : "none";
+        document.getElementById("modalBanner").classList.add("show");
+      }
+      function hideBanner() {
+        document.getElementById("modalBanner").classList.remove("show");
+      }
+
+      // Host bridge
+      window.__onRustState = (payload) => {
+        hideBanner();
+        state.config = payload.config;
+        state.running = payload.running;
+        state.total_clicks = payload.total_clicks;
+        state.cursor_x = payload.cursor_x;
+        state.cursor_y = payload.cursor_y;
+        state.is_admin = !!payload.is_admin;
+        applyStateToUI();
+      };
+      window.__onRustTick = (payload) => {
+        state.running = payload.running;
+        state.total_clicks = payload.total_clicks;
+        state.cursor_x = payload.cursor_x;
+        state.cursor_y = payload.cursor_y;
+        updateLiveStatus();
+      };
+      window.__onRustNav = (tab) => {
+        switchTab(tab);
+      };
+
+      ipc({ cmd: "ready" });
+    })();
+  </script>
+</body>
+</html>
