@@ -78,7 +78,7 @@ enum IpcMsg {
     Quit,
 }
 
-const APP_VERSION: &str = "1.0.0";
+const APP_VERSION: &str = "1.0.1";
 const CREATE_NO_WINDOW: u32 = 0x08000000;
 
 fn parse_ver_tuple(v: &str) -> Vec<u32> {

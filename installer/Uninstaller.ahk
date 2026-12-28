@@ -3,8 +3,8 @@
 
 ;@Ahk2Exe-SetName Multi Clicker Uninstaller
 ;@Ahk2Exe-SetDescription Multi Clicker Uninstaller
-;@Ahk2Exe-SetVersion 1.0.0.0
-;@Ahk2Exe-SetProductVersion 1.0.0.0
+;@Ahk2Exe-SetVersion 1.0.1.0
+;@Ahk2Exe-SetProductVersion 1.0.1.0
 ;@Ahk2Exe-SetCompanyName Silentia Labs
 ;@Ahk2Exe-SetCopyright Copyright © 2026 Silentia Labs
 ;@Ahk2Exe-SetOrigFilename uninstall.exe

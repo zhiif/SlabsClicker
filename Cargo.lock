@@ -1361,7 +1361,7 @@ dependencies = [
 
 [[package]]
 name = "multi_clicker"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "rand 0.8.8",
  "serde",
