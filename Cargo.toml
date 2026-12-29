@@ -1,6 +1,6 @@
 [package]
-name = "multi_clicker"
-version = "1.0.1"
+name = "slabs_clicker"
+version = "1.0.3"
 edition = "2021"
 
 [dependencies]

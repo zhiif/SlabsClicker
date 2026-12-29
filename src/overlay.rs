@@ -49,7 +49,7 @@ impl OverlayManager {
             let wc = WNDCLASSW {
                 lpfnWndProc: Some(marker_wnd_proc),
                 hInstance: hinst.into(),
-                lpszClassName: w!("MultiClickerMarker"),
+                lpszClassName: w!("SlabsClickerMarker"),
                 ..Default::default()
             };
             RegisterClassW(&wc);
@@ -90,7 +90,7 @@ impl OverlayManager {
                 let y = pt.y - MARKER_SIZE / 2;
                 let hwnd = CreateWindowExW(
                     ex_style,
-                    w!("MultiClickerMarker"),
+                    w!("SlabsClickerMarker"),
                     w!(""),
                     WS_POPUP,
                     x,

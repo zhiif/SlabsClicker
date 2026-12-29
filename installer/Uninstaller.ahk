@@ -1,10 +1,10 @@
 ﻿#Requires AutoHotkey v2.0
 #SingleInstance Force
 
-;@Ahk2Exe-SetName Multi Clicker Uninstaller
-;@Ahk2Exe-SetDescription Multi Clicker Uninstaller
-;@Ahk2Exe-SetVersion 1.0.1.0
-;@Ahk2Exe-SetProductVersion 1.0.1.0
+;@Ahk2Exe-SetName Slabs Clicker Uninstaller
+;@Ahk2Exe-SetDescription Slabs Clicker Uninstaller
+;@Ahk2Exe-SetVersion 1.0.3.0
+;@Ahk2Exe-SetProductVersion 1.0.3.0
 ;@Ahk2Exe-SetCompanyName Silentia Labs
 ;@Ahk2Exe-SetCopyright Copyright © 2026 Silentia Labs
 ;@Ahk2Exe-SetOrigFilename uninstall.exe
@@ -19,7 +19,7 @@ if (silent) {
 }
 
 global uninstallDone := false
-global tempRoot := A_Temp "\MultiClickerUninst_" A_TickCount
+global tempRoot := A_Temp "\SlabsClickerUninst_" A_TickCount
 DirCreate(tempRoot)
 
 if (A_IsCompiled) {
@@ -35,7 +35,7 @@ if (A_IsCompiled) {
 if FileExist(tempRoot "\logo.ico")
     TraySetIcon(tempRoot "\logo.ico")
 
-global app := Gui("-Caption -Border", "Uninstall Multi Clicker")
+global app := Gui("-Caption -Border", "Uninstall Slabs Clicker")
 app.BackColor := "09090b"
 app.OnEvent("Close", (*) => CleanupAndExit())
 app.OnEvent("Size", (g, minMax, w, h) => (minMax != -1 && IsSet(wv) ? wv.FitToGui() : 0))
@@ -87,10 +87,10 @@ SendProg(pct, label, log) {
 
 PerformUninstall(deleteData, withUi) {
     if (withUi)
-        SendProg(15, "Menutup Multi Clicker...", "▸ Memeriksa proses MultiClicker.exe...")
+        SendProg(15, "Menutup Slabs Clicker...", "▸ Memeriksa proses SlabsClicker.exe...")
     Loop 5 {
-        if ProcessExist("MultiClicker.exe") {
-            try ProcessClose("MultiClicker.exe")
+        if ProcessExist("SlabsClicker.exe") {
+            try ProcessClose("SlabsClicker.exe")
             Sleep(250)
         } else {
             break
@@ -99,26 +99,26 @@ PerformUninstall(deleteData, withUi) {
 
     if (withUi)
         SendProg(35, "Menghapus shortcut...", "▸ Menghapus shortcut Start Menu, Desktop, & Startup...")
-    try FileDelete(A_Startup "\Multi Clicker.lnk")
-    try FileDelete(A_Desktop "\Multi Clicker.lnk")
-    startMenuDir := A_Programs "\Multi Clicker"
+    try FileDelete(A_Startup "\Slabs Clicker.lnk")
+    try FileDelete(A_Desktop "\Slabs Clicker.lnk")
+    startMenuDir := A_Programs "\Slabs Clicker"
     if DirExist(startMenuDir)
         try DirDelete(startMenuDir, true)
 
     if (withUi)
         SendProg(55, "Membersihkan registry Windows...", "▸ Menghapus entri Windows Settings → Apps...")
-    try RegDeleteKey("HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\MultiClicker")
+    try RegDeleteKey("HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\SlabsClicker")
 
     if (withUi)
-        SendProg(75, "Menghapus cache runtime...", "▸ Menghapus cache aset di %LocalAppData%\MultiClicker...")
-    appLocalDir := EnvGet("LOCALAPPDATA") "\MultiClicker"
+        SendProg(75, "Menghapus cache runtime...", "▸ Menghapus cache aset di %LocalAppData%\SlabsClicker...")
+    appLocalDir := EnvGet("LOCALAPPDATA") "\SlabsClicker"
     runtimeDir := appLocalDir "\runtime"
     if DirExist(runtimeDir)
         try DirDelete(runtimeDir, true)
 
     if (withUi)
-        SendProg(90, "Menghapus file aplikasi...", "▸ Menghapus MultiClicker.exe & dokumen...")
-    for f in ["MultiClicker.exe", "BACA-SAYA.txt", "license.txt"] {
+        SendProg(90, "Menghapus file aplikasi...", "▸ Menghapus SlabsClicker.exe & dokumen...")
+    for f in ["SlabsClicker.exe", "BACA-SAYA.txt", "license.txt"] {
         p := A_ScriptDir "\" f
         if FileExist(p)
             try FileDelete(p)
@@ -137,7 +137,7 @@ PerformUninstall(deleteData, withUi) {
     }
 
     if (withUi)
-        SendProg(100, "Selesai!", "✓ Multi Clicker berhasil dihapus!")
+        SendProg(100, "Selesai!", "✓ Slabs Clicker berhasil dihapus!")
 }
 
 CleanupTemp() {

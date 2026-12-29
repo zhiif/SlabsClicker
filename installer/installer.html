@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Multi Clicker Setup</title>
+  <title>Slabs Clicker Setup</title>
   <style>
     :root {
       --bg: #09090b;
@@ -127,7 +127,7 @@
     <div id="titlebar" class="titlebar">
       <div class="title-left">
         <span class="title-dot"></span>
-        <span id="titleVersion">Multi Clicker Setup • v1.0.0</span>
+        <span id="titleVersion">Slabs Clicker Setup • v1.0.0</span>
       </div>
       <div class="win-btns">
         <button id="minBtn" class="win-btn" title="Minimize">—</button>
@@ -140,7 +140,7 @@
         <div class="brand">
           <div class="brand-logo"><img src="logo.png" alt="TK" /></div>
           <div>
-            <div class="brand-title">Multi Clicker</div>
+            <div class="brand-title">Slabs Clicker</div>
             <div class="brand-sub">Auto Clicker Ringan • Windows x64</div>
           </div>
         </div>
@@ -173,7 +173,7 @@
             <label class="chk-row">
               <div>
                 <div class="label-main">Buat Shortcut di Desktop</div>
-                <div class="label-sub">Tambahkan ikon Multi Clicker di layar Desktop</div>
+                <div class="label-sub">Tambahkan ikon Slabs Clicker di layar Desktop</div>
               </div>
               <input id="chkDesktop" type="checkbox" checked />
             </label>
@@ -220,7 +220,7 @@
             <div class="done-hero">
               <div class="done-check">✓</div>
               <div>
-                <div id="doneTitle" style="font-size:14.5px; font-weight:700; color:#fff;">Multi Clicker v1.0.0 Berhasil Dipasang!</div>
+                <div id="doneTitle" style="font-size:14.5px; font-weight:700; color:#fff;">Slabs Clicker v1.0.0 Berhasil Dipasang!</div>
                 <div class="label-sub" style="margin-top:3px;">Aplikasi siap digunakan. Pengaturan Anda akan tersimpan otomatis.</div>
               </div>
             </div>
@@ -228,7 +228,7 @@
 
           <div class="panel">
             <label class="chk-row">
-              <span class="label-main">Jalankan Multi Clicker sekarang</span>
+              <span class="label-main">Jalankan Slabs Clicker sekarang</span>
               <input id="chkLaunch" type="checkbox" checked />
             </label>
           </div>
@@ -262,10 +262,10 @@
         const sameVer = installedVer && installedVer === appVer;
         el("updateVerInfo").textContent = installedVer ? `v${installedVer} → v${appVer}` : `→ v${appVer}`;
         el("installBtn").textContent = sameVer ? "Install Ulang →" : "Update Sekarang →";
-        el("doneTitle").textContent = `Multi Clicker v${appVer} Berhasil Diperbarui!`;
+        el("doneTitle").textContent = `Slabs Clicker v${appVer} Berhasil Diperbarui!`;
       } else {
         el("installBtn").textContent = "Install Sekarang →";
-        el("doneTitle").textContent = `Multi Clicker v${appVer || "1.0.0"} Berhasil Dipasang!`;
+        el("doneTitle").textContent = `Slabs Clicker v${appVer || "1.0.0"} Berhasil Dipasang!`;
       }
     }
 
@@ -292,12 +292,12 @@
       if (!m || !m.type) return;
       if (m.type === "init") {
         const ver = m.appVer || "1.0.0";
-        el("titleVersion").textContent = `Multi Clicker Setup • v${ver}`;
+        el("titleVersion").textContent = `Slabs Clicker Setup • v${ver}`;
         el("titleVersion").dataset.ver = ver;
         el("installPath").value = m.defaultDir;
         if (m.isAutoUpdate) {
-          el("doneTitle").textContent = `Multi Clicker v${ver} Berhasil Diperbarui!`;
-          el("progLabel").textContent = `Memperbarui ke Multi Clicker v${ver}...`;
+          el("doneTitle").textContent = `Slabs Clicker v${ver} Berhasil Diperbarui!`;
+          el("progLabel").textContent = `Memperbarui ke Slabs Clicker v${ver}...`;
           showStep(2);
         } else if (m.isInstalled) {
           setQuickUpdateMode(true, m.installedVer || "", ver);

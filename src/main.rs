@@ -78,7 +78,7 @@ enum IpcMsg {
     Quit,
 }
 
-const APP_VERSION: &str = "1.0.1";
+const APP_VERSION: &str = "1.0.3";
 const CREATE_NO_WINDOW: u32 = 0x08000000;
 
 fn parse_ver_tuple(v: &str) -> Vec<u32> {
@@ -188,12 +188,12 @@ fn sync_autostart(enable: bool) {
                     std::slice::from_raw_parts(val_w.as_ptr() as *const u8, val_w.len() * 2)
                 };
                 unsafe {
-                    let _ = RegSetValueExW(hkey, w!("MultiClicker"), 0, REG_SZ, Some(bytes));
+                    let _ = RegSetValueExW(hkey, w!("SlabsClicker"), 0, REG_SZ, Some(bytes));
                 }
             }
         } else {
             unsafe {
-                let _ = RegDeleteValueW(hkey, w!("MultiClicker"));
+                let _ = RegDeleteValueW(hkey, w!("SlabsClicker"));
             }
         }
         unsafe {
@@ -222,7 +222,7 @@ fn main() {
     let win_icon = tao::window::Icon::from_rgba(icon_rgba, icon_w, icon_h).ok();
 
     let window = WindowBuilder::new()
-        .with_title("Multi Clicker")
+        .with_title("Slabs Clicker")
         .with_inner_size(LogicalSize::new(904.0, 522.0))
         .with_decorations(false)
         .with_resizable(false)
@@ -239,7 +239,6 @@ fn main() {
             let (bytes, mime): (&'static [u8], &str) = match path {
                 "/logo.png" => (include_bytes!("../assets/logo.png"), "image/png"),
                 "/silentialabs.png" => (include_bytes!("../assets/silentialabs.png"), "image/png"),
-                "/creator.gif" => (include_bytes!("../assets/creator.gif"), "image/gif"),
                 _ => (b"", "application/octet-stream"),
             };
             let status = if bytes.is_empty() { 404 } else { 200 };
@@ -268,7 +267,7 @@ fn main() {
 
     let tray_icon = TrayIconBuilder::new()
         .with_menu(Box::new(tray_menu))
-        .with_tooltip("Multi Clicker — Siap")
+        .with_tooltip("Slabs Clicker — Siap")
         .with_icon(create_tray_icon_rgba())
         .build()
         .ok();
@@ -501,7 +500,7 @@ fn main() {
                                             "-fsSL",
                                             "--max-time",
                                             "8",
-                                            "https://silentialabs.my.id/software/MultiClicker/version.json",
+                                            "https://silentialabs.my.id/software/SlabsClicker/version.json",
                                         ])
                                         .creation_flags(CREATE_NO_WINDOW)
                                         .output();
@@ -516,7 +515,7 @@ fn main() {
                                                     "hasUpdate": newer,
                                                     "version": remote_ver,
                                                     "current": APP_VERSION,
-                                                    "url": val.get("url").and_then(|v| v.as_str()).unwrap_or("https://silentialabs.my.id/software/MultiClicker/"),
+                                                    "url": val.get("url").and_then(|v| v.as_str()).unwrap_or("https://silentialabs.my.id/software/SlabsClicker/"),
                                                     "downloadUrl": val.get("downloadUrl").and_then(|v| v.as_str()).unwrap_or(""),
                                                     "notes": val.get("notes").and_then(|v| v.as_str()).unwrap_or("")
                                                 });
@@ -541,7 +540,7 @@ fn main() {
                                 }
                                 let p = proxy.clone();
                                 thread::spawn(move || {
-                                    let tmp = std::env::temp_dir().join("MultiClicker-Setup-Update.exe");
+                                    let tmp = std::env::temp_dir().join("SlabsClicker-Setup-Update.exe");
                                     let out = Command::new("curl.exe")
                                         .args(["-fsSL", "--max-time", "45", "-o"])
                                         .arg(&tmp)
@@ -583,9 +582,9 @@ fn main() {
                     overlay.set_click_through(running);
                     if let Some(ref ti) = tray_icon {
                         let tip = if running {
-                            "Multi Clicker — Aktif"
+                            "Slabs Clicker — Aktif"
                         } else {
-                            "Multi Clicker — Siap"
+                            "Slabs Clicker — Siap"
                         };
                         let _ = ti.set_tooltip(Some(tip));
                     }

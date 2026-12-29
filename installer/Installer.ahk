@@ -1,19 +1,19 @@
 ﻿#Requires AutoHotkey v2.0
 #SingleInstance Force
 
-;@Ahk2Exe-SetName Multi Clicker Setup
-;@Ahk2Exe-SetDescription Multi Clicker Setup Installer
-;@Ahk2Exe-SetVersion 1.0.1.0
-;@Ahk2Exe-SetProductVersion 1.0.1.0
+;@Ahk2Exe-SetName Slabs Clicker Setup
+;@Ahk2Exe-SetDescription Slabs Clicker Setup Installer
+;@Ahk2Exe-SetVersion 1.0.3.0
+;@Ahk2Exe-SetProductVersion 1.0.3.0
 ;@Ahk2Exe-SetCompanyName Silentia Labs
 ;@Ahk2Exe-SetCopyright Copyright © 2026 Silentia Labs
-;@Ahk2Exe-SetOrigFilename MultiClicker-Setup-v1.0.1.exe
+;@Ahk2Exe-SetOrigFilename SlabsClicker-Setup-v1.0.3.exe
 
 #Include "..\lib\WebView2.ahk"
 #Include "..\src\Json.ahk"
 
-global APP_VER := "1.0.1"
-global tempRoot := A_Temp "\MultiClickerSetup_" A_TickCount
+global APP_VER := "1.0.3"
+global tempRoot := A_Temp "\SlabsClickerSetup_" A_TickCount
 DirCreate(tempRoot)
 
 if (A_IsCompiled) {
@@ -29,7 +29,7 @@ if (A_IsCompiled) {
 if FileExist(tempRoot "\logo.ico")
     TraySetIcon(tempRoot "\logo.ico")
 
-global defaultInstallDir := EnvGet("LOCALAPPDATA") "\Programs\Multi Clicker"
+global defaultInstallDir := EnvGet("LOCALAPPDATA") "\Programs\Slabs Clicker"
 global installDir := defaultInstallDir
 global isInstalled := false
 global installedVer := ""
@@ -55,24 +55,24 @@ ParseInstallerArgs() {
 
 DetectExistingInstall() {
     global defaultInstallDir, installDir, isInstalled, installedVer
-    regKey := "HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\MultiClicker"
+    regKey := "HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\SlabsClicker"
     regLoc := ""
     regVer := ""
     try regLoc := RegRead(regKey, "InstallLocation")
     try regVer := RegRead(regKey, "DisplayVersion")
-    if (regLoc != "" && FileExist(RTrim(regLoc, "\") "\MultiClicker.exe")) {
+    if (regLoc != "" && FileExist(RTrim(regLoc, "\") "\SlabsClicker.exe")) {
         if !isInstalled
             installDir := RTrim(regLoc, "\")
         isInstalled := true
         installedVer := regVer
-    } else if FileExist(defaultInstallDir "\MultiClicker.exe") {
+    } else if FileExist(defaultInstallDir "\SlabsClicker.exe") {
         if !isInstalled
             installDir := defaultInstallDir
         isInstalled := true
         installedVer := regVer
     }
 }
-global app := Gui("-Caption -Border", "Multi Clicker Setup")
+global app := Gui("-Caption -Border", "Slabs Clicker Setup")
 app.BackColor := "09090b"
 app.OnEvent("Close", (*) => CleanupAndExit())
 app.OnEvent("Size", (g, minMax, w, h) => (minMax != -1 && IsSet(wv) ? wv.FitToGui() : 0))
@@ -118,10 +118,10 @@ OnMsg(jsonStr) {
             CleanupAndExit()
         case "browse":
             app.Opt("+OwnDialogs")
-            picked := DirSelect("*" installDir, 3, "Pilih Folder Instalasi Multi Clicker")
+            picked := DirSelect("*" installDir, 3, "Pilih Folder Instalasi Slabs Clicker")
             if (picked != "") {
-                if !InStr(picked, "Multi Clicker")
-                    picked := RTrim(picked, "\") "\Multi Clicker"
+                if !InStr(picked, "Slabs Clicker")
+                    picked := RTrim(picked, "\") "\Slabs Clicker"
                 installDir := picked
                 wv.PostJson(Json.Stringify(Map("type", "dir", "dir", installDir)))
             }
@@ -132,8 +132,8 @@ OnMsg(jsonStr) {
             RunInstall(installDir, doDesktop, doAutostart, false)
         case "finish":
             doLaunch := msg.Has("launch") ? Integer(msg["launch"]) : 0
-            if (doLaunch && FileExist(installDir "\MultiClicker.exe"))
-                try Run('"' installDir '\MultiClicker.exe"', installDir)
+            if (doLaunch && FileExist(installDir "\SlabsClicker.exe"))
+                try Run('"' installDir '\SlabsClicker.exe"', installDir)
             CleanupAndExit()
     }
 }
@@ -146,10 +146,10 @@ SendProg(pct, label, log) {
 RunInstall(targetDir, doDesktop, doAutostart, autoLaunch := false) {
     global APP_VER, tempRoot
     try {
-        SendProg(15, "Menutup proses lama jika berjalan...", "▸ Menunggu MultiClicker.exe berhenti...")
+        SendProg(15, "Menutup proses lama jika berjalan...", "▸ Menunggu SlabsClicker.exe berhenti...")
         Loop 15 {
-            if ProcessExist("MultiClicker.exe") {
-                try ProcessClose("MultiClicker.exe")
+            if ProcessExist("SlabsClicker.exe") {
+                try ProcessClose("SlabsClicker.exe")
                 Sleep(250)
             } else {
                 break
@@ -159,14 +159,14 @@ RunInstall(targetDir, doDesktop, doAutostart, autoLaunch := false) {
         SendProg(35, "Menyiapkan folder instalasi...", "✓ Membuat folder " targetDir)
         DirCreate(targetDir)
 
-        SendProg(60, "Memasang MultiClicker.exe & dokumen...", "▸ Mengekstrak MultiClicker.exe & uninstall.exe...")
+        SendProg(60, "Memasang SlabsClicker.exe & dokumen...", "▸ Mengekstrak SlabsClicker.exe & uninstall.exe...")
         if (A_IsCompiled) {
-            FileInstall("..\dist\MultiClicker.exe", targetDir "\MultiClicker.exe", 1)
+            FileInstall("..\dist\SlabsClicker.exe", targetDir "\SlabsClicker.exe", 1)
             FileInstall("..\_build\uninstall.exe", targetDir "\uninstall.exe", 1)
             FileInstall("..\BACA-SAYA.txt", targetDir "\BACA-SAYA.txt", 1)
             FileInstall("..\license.txt", targetDir "\license.txt", 1)
         } else {
-            FileCopy(A_ScriptDir "\..\dist\MultiClicker.exe", targetDir "\MultiClicker.exe", 1)
+            FileCopy(A_ScriptDir "\..\dist\SlabsClicker.exe", targetDir "\SlabsClicker.exe", 1)
             FileCopy(A_ScriptDir "\..\_build\uninstall.exe", targetDir "\uninstall.exe", 1)
             FileCopy(A_ScriptDir "\..\BACA-SAYA.txt", targetDir "\BACA-SAYA.txt", 1)
             FileCopy(A_ScriptDir "\..\license.txt", targetDir "\license.txt", 1)
@@ -178,23 +178,23 @@ RunInstall(targetDir, doDesktop, doAutostart, autoLaunch := false) {
         else if (doDesktop = -1)
             shortcutMsg .= " (opsi lama dipertahankan)"
         SendProg(80, "Membuat shortcut...", shortcutMsg)
-        exePath := targetDir "\MultiClicker.exe"
+        exePath := targetDir "\SlabsClicker.exe"
         uninstPath := targetDir "\uninstall.exe"
 
-        startMenuDir := A_Programs "\Multi Clicker"
+        startMenuDir := A_Programs "\Slabs Clicker"
         DirCreate(startMenuDir)
-        FileCreateShortcut(exePath, startMenuDir "\Multi Clicker.lnk", targetDir, "", "Multi Clicker", exePath)
-        FileCreateShortcut(uninstPath, startMenuDir "\Uninstall Multi Clicker.lnk", targetDir, "", "Uninstall Multi Clicker", uninstPath)
+        FileCreateShortcut(exePath, startMenuDir "\Slabs Clicker.lnk", targetDir, "", "Slabs Clicker", exePath)
+        FileCreateShortcut(uninstPath, startMenuDir "\Uninstall Slabs Clicker.lnk", targetDir, "", "Uninstall Slabs Clicker", uninstPath)
 
         if (doDesktop = 1)
-            FileCreateShortcut(exePath, A_Desktop "\Multi Clicker.lnk", targetDir, "", "Multi Clicker", exePath)
+            FileCreateShortcut(exePath, A_Desktop "\Slabs Clicker.lnk", targetDir, "", "Slabs Clicker", exePath)
 
         if (doAutostart = 1)
-            FileCreateShortcut(exePath, A_Startup "\Multi Clicker.lnk", targetDir, "--tray", "Multi Clicker", exePath)
+            FileCreateShortcut(exePath, A_Startup "\Slabs Clicker.lnk", targetDir, "--tray", "Slabs Clicker", exePath)
 
         SendProg(95, "Mendaftarkan Uninstaller Windows...", "▸ Mendaftarkan ke Windows Settings → Apps...")
-        regKey := "HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\MultiClicker"
-        RegWrite("Multi Clicker", "REG_SZ", regKey, "DisplayName")
+        regKey := "HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\SlabsClicker"
+        RegWrite("Slabs Clicker", "REG_SZ", regKey, "DisplayName")
         RegWrite(APP_VER, "REG_SZ", regKey, "DisplayVersion")
         RegWrite("Silentia Labs", "REG_SZ", regKey, "Publisher")
         RegWrite(targetDir, "REG_SZ", regKey, "InstallLocation")
@@ -203,7 +203,7 @@ RunInstall(targetDir, doDesktop, doAutostart, autoLaunch := false) {
         RegWrite(1, "REG_DWORD", regKey, "NoModify")
         RegWrite(1, "REG_DWORD", regKey, "NoRepair")
 
-        SendProg(100, "Selesai!", "✓ Multi Clicker v" APP_VER " berhasil dipasang!")
+        SendProg(100, "Selesai!", "✓ Slabs Clicker v" APP_VER " berhasil dipasang!")
         if (autoLaunch) {
             if FileExist(exePath)
                 try Run('"' exePath '"', targetDir)
