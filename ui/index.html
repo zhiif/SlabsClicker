@@ -815,6 +815,18 @@
     </div>
   </div>
 
+  <!-- Update Modal (TwinKey Mouse style) -->
+  <div id="updateBanner" class="banner">
+    <div class="banner-card" style="max-width:390px; text-align:left; padding:18px 20px; gap:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 id="updTitle" style="font-size:14.5px; font-weight:700;">Update Tersedia!</h3>
+        <button id="updXBtn" class="btn btn-sm" type="button" style="width:28px; padding:0;">✕</button>
+      </div>
+      <p id="updDesc" style="font-size:12px; color:var(--muted); line-height:1.5;"></p>
+      <div id="updFooter" style="display:flex; justify-content:flex-end; gap:8px; padding-top:8px; border-top:1px solid var(--border);"></div>
+    </div>
+  </div>
+
   <!-- Donate Modal (TwinKey Mouse style) -->
   <div id="donateBanner" class="banner">
     <div class="banner-card" style="max-width:390px; text-align:left; padding:18px 20px; gap:12px;">
@@ -897,9 +909,11 @@
           donateModalTitle: "Traktir Americano ☕",
           donateModalBody: "Slabs Clicker dibuat gratis dan tanpa iklan agar kebutuhan klik otomatis Anda berjalan rapi. Jika aplikasi ini membantu pekerjaan atau gaming Anda, dukung pengembangan lewat segelas Americano agar saya makin semangat merilis update dan proyek bermanfaat lainnya!",
           donateClose: "Tutup",
-          updateLatestT: "Sudah Versi Terbaru", updateLatestD: "Kamu sudah menggunakan Slabs Clicker versi terbaru (v1.0.3).",
-          updateAvailT: "Update Tersedia", updateErrT: "Gagal Cek Update", updateErrD: "Tidak dapat terhubung ke server update. Periksa koneksi internet kamu.",
-          updateNowBtn: "Update & Restart", openWebBtn: "Buka Web ↗", downloadingUpd: "Mengunduh update...",
+          updateLatestT: "Sudah Versi Terbaru", updateLatestD: "Anda sudah menggunakan Slabs Clicker versi terbaru (v1.0.3).",
+          updateAvailT: "Update Tersedia!", updateAvailMsg: "Versi baru v{latest} tersedia (saat ini v{current}). Unduh dan pasang otomatis sekarang?",
+          updateErrT: "Info Update", updateErrD: "Versi saat ini: v{current}. Halaman rilis belum tersedia atau tidak ada koneksi internet. Cek profil GitHub?",
+          updateNowBtn: "Update & Restart", openWebBtn: "Buka GitHub ↗", cancelBtn: "Batal",
+          updDlTitle: "Memperbarui Slabs Clicker", downloadingUpd: "Sedang mengunduh installer versi terbaru... Mohon tunggu sebentar.",
           hkBannerT: "Tekan Tombol Hotkey Baru", hkBannerD: "Tekan sembarang tombol keyboard (mis. F6, F7, F8, Insert, dll) untuk dijadikan hotkey."
         },
         en: {
@@ -948,8 +962,10 @@
           donateModalBody: "Slabs Clicker is free and ad-free so your auto-clicking workflow just works. If this utility helps your work or gaming, consider supporting development with an Americano to keep future updates and new projects flowing!",
           donateClose: "Close",
           updateLatestT: "Up to Date", updateLatestD: "You are already running the latest Slabs Clicker (v1.0.3).",
-          updateAvailT: "Update Available", updateErrT: "Update Check Failed", updateErrD: "Could not reach the update server. Check your internet connection.",
-          updateNowBtn: "Update & Restart", openWebBtn: "Open Web ↗", downloadingUpd: "Downloading update...",
+          updateAvailT: "Update Available!", updateAvailMsg: "New version v{latest} is available (current v{current}). Download and install automatically now?",
+          updateErrT: "Update Info", updateErrD: "Current version: v{current}. Release page is unavailable or there is no internet connection. Open GitHub profile?",
+          updateNowBtn: "Update & Restart", openWebBtn: "Open GitHub ↗", cancelBtn: "Cancel",
+          updDlTitle: "Updating Slabs Clicker", downloadingUpd: "Downloading latest installer... Please wait a moment.",
           hkBannerT: "Press New Hotkey", hkBannerD: "Press any keyboard key (e.g. F6, F7, F8, Insert, etc.) to set as hotkey."
         }
       };
@@ -1319,34 +1335,69 @@
       window.__onRustNav = (tab) => {
         switchTab(tab);
       };
+      function closeUpdateModal() { document.getElementById("updateBanner").classList.remove("show"); }
+      document.getElementById("updXBtn").onclick = closeUpdateModal;
+      function openUpdateModal(title, desc, buttons) {
+        document.getElementById("updTitle").textContent = title;
+        document.getElementById("updDesc").textContent = desc;
+        const foot = document.getElementById("updFooter");
+        foot.innerHTML = "";
+        if (buttons && buttons.length) {
+          foot.style.display = "flex";
+          buttons.forEach((b) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "btn btn-sm" + (b.primary ? " btn-primary" : "");
+            btn.textContent = b.label;
+            btn.onclick = b.onClick;
+            foot.appendChild(btn);
+          });
+        } else {
+          foot.style.display = "none";
+        }
+        document.getElementById("updateBanner").classList.add("show");
+      }
+
       window.__onRustUpdateResult = (res) => {
         const t = getT();
         const btn = document.getElementById("btnCheckUpdate");
         btn.disabled = false;
         btn.textContent = t.checkUpdateBtn;
+        const curVer = "1.0.3";
         if (!res || !res.ok) {
-          showBanner(t.updateErrT, t.updateErrD, true);
+          openUpdateModal(t.updateErrT, t.updateErrD.replace("{current}", curVer), [
+            { label: t.cancelBtn, onClick: closeUpdateModal },
+            { label: t.openWebBtn, primary: true, onClick: () => { closeUpdateModal(); ipc({ cmd: "open_url", url: "https://github.com/zhiif/SlabsClicker" }); } }
+          ]);
           return;
         }
         if (res.hasUpdate) {
-          showBanner(
-            `${t.updateAvailT} (v${res.version})`,
-            res.notes || `Versi baru v${res.version} tersedia.`,
-            true,
-            {
-              downloadUrl: res.downloadUrl,
-              webUrl: res.url,
-              actionLabel: t.updateNowBtn,
-              webLabel: t.openWebBtn
-            }
-          );
+          const msg = t.updateAvailMsg.replace("{latest}", res.version).replace("{current}", curVer);
+          if (res.downloadUrl) {
+            openUpdateModal(t.updateAvailT, msg, [
+              { label: t.cancelBtn, onClick: closeUpdateModal },
+              { label: t.updateNowBtn, primary: true, onClick: () => {
+                openUpdateModal(t.updDlTitle, t.downloadingUpd, []);
+                ipc({ cmd: "download_update", url: res.downloadUrl });
+              } }
+            ]);
+          } else {
+            openUpdateModal(t.updateAvailT, msg, [
+              { label: t.cancelBtn, onClick: closeUpdateModal },
+              { label: t.openWebBtn, primary: true, onClick: () => { closeUpdateModal(); ipc({ cmd: "open_url", url: res.url }); } }
+            ]);
+          }
         } else {
-          showBanner(t.updateLatestT, t.updateLatestD, true);
+          openUpdateModal(t.updateLatestT, t.updateLatestD, [
+            { label: "OK", primary: true, onClick: closeUpdateModal }
+          ]);
         }
       };
       window.__onRustUpdateFailed = (msg) => {
         const t = getT();
-        showBanner(t.updateErrT, msg || t.updateErrD, true);
+        openUpdateModal(t.updateErrT, msg || t.updateErrD.replace("{current}", "1.0.3"), [
+          { label: "OK", primary: true, onClick: closeUpdateModal }
+        ]);
       };
 
       ipc({ cmd: "ready" });
